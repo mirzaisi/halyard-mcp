@@ -1,0 +1,1268 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- No network: nothing may be fetched, framed or submitted. The host's own CSP comes on top. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Halyard draft</title>
+<style>/*@card.css*/</style>
+<style>
+/* The Send card's own parts; card.css holds what every Halyard card shares. Its parts are plain classes (.to, .msg,
+   .bubble, .alerts, .notes) that another card can take over as they are. */
+.chip:has(#clock:empty) { display: none; }
+.chip:has(.hot) { background: var(--signal-soft); color: var(--signal); font-weight: 650; }
+/* who it goes to: first and largest */
+.to { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.to .lbl { font: 13px/19px var(--font); color: var(--text-2); }
+.to .who { min-width: 0; }
+.to b { font: 600 17px/24px var(--font); color: var(--text); overflow-wrap: anywhere; }
+.to .num { font: 13px/19px var(--mono); color: var(--text-2); direction: ltr; unicode-bidi: isolate; margin-inline-start: 4px; }
+.to .unk { font: 600 13px/19px var(--font); color: var(--signal); margin-inline-start: 4px; }
+.to .kind { display: inline-block; font: 600 12px/18px var(--font); color: var(--text); background: var(--sunk); border-radius: 999px; padding: 0 8px; margin-inline-start: 6px; vertical-align: 1px; }
+
+/* the message as it will go out: the outgoing side (the end: right, or left in right-to-left), a tail on that side */
+.msg { display: grid; justify-items: end; gap: 4px; min-width: 0; }
+.bubble { background: var(--out); color: var(--text); border-radius: var(--r-bubble); border-end-end-radius: 6px; padding: 9px 14px 10px; max-width: 88%;
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  unicode-bidi: plaintext; text-align: start; transition: box-shadow var(--quick); }
+.bubble.can { cursor: text; }
+.bubble.can:hover { box-shadow: inset 0 0 0 1px var(--out-line); }
+.mention { color: var(--accent-text); font-weight: 600; }
+.mention .num, .tags .num { font-family: var(--mono); direction: ltr; unicode-bidi: isolate; }
+.cc { font: 11px/16px var(--mono); color: var(--signal); border: 1px solid var(--signal); border-radius: 4px; padding: 0 3px; margin: 0 1px; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+/* the text field the text turns into: the same bubble, full width, growing with the text */
+textarea.editor { display: block; width: 100%; max-width: 100%; margin: 0; resize: none; font: inherit; color: var(--text); caret-color: var(--accent-text);
+  border: 1px solid var(--edge); min-height: 44px; outline: 2px solid transparent; transition: border-color var(--quick), box-shadow var(--quick); }
+textarea.editor:focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent); }
+/* a file goes out as its own bubble above the text */
+.file { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 10px; align-items: center; max-width: 88%; padding: 10px 14px 10px 10px;
+  background: var(--out); border-radius: var(--r-bubble); border-end-end-radius: 6px; font: 13px/19px var(--font); }
+.file:has(~ :is(#text, #editor):not([hidden])) { border-end-end-radius: var(--r-bubble); }
+.file .ficon { grid-row: 1 / span 2; width: 36px; height: 36px; padding: 8px; border-radius: 10px; background: var(--card); color: var(--accent-text); stroke-width: 1.75; }
+.file .fn { grid-column: 2; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.file .fm { grid-column: 2; color: var(--text-2); }
+.file img { grid-column: 1 / -1; display: block; max-width: 100%; max-height: 260px; width: auto; height: auto; border-radius: 13px; margin-bottom: 8px; }
+.file:has(img:not([hidden])) { padding: 5px 5px 9px; }
+.file:has(img:not([hidden])) .ficon { display: none; }
+.file:has(img:not([hidden])) > span { grid-column: 1 / -1; padding-inline: 8px; }
+/* Edit, and after a change "Edited by you" with Undo: small, under the message */
+.editrow { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 2px 4px; font: 13px/18px var(--font); color: var(--text-2); }
+.editrow .edited { display: inline-flex; align-items: center; gap: 2px; }
+button.link { min-height: 30px; padding: 4px 10px; border-radius: 15px; border: 0; background: transparent; color: var(--accent-text); cursor: pointer;
+  font: 600 13px/18px var(--font); display: inline-flex; align-items: center; gap: 5px; transition: background-color var(--quick), transform var(--quick) var(--ease); }
+button.link:hover { background: var(--hover); }
+button.link:not([disabled]):active { transform: scale(.96); }
+button.link[disabled] { color: var(--text-2); cursor: default; background: transparent; }
+button.link svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* who is notified, and plain @words: a quiet list beside a rule */
+.tags { display: grid; gap: 2px; font: 13px/19px var(--font); color: var(--text-2); border-inline-start: 2px solid var(--line); padding-inline-start: 10px; }
+.tags b { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.note { font: 13px/19px var(--font); color: var(--text-2); }
+.warn { font: 13px/19px var(--font); color: var(--signal); font-weight: 600; }
+/* what may not be what it seems: one calm box, a mark and a bar on its side, the words in the text colour */
+.alerts { position: relative; display: grid; gap: 4px; padding: 10px 12px 10px 38px; border-radius: var(--r-box); background: var(--signal-soft);
+  border-inline-start: 3px solid var(--signal); font: 13px/19px var(--font); }
+:root[dir="rtl"] .alerts { padding: 10px 38px 10px 12px; }
+.alerts > svg.ic { position: absolute; inset-inline-start: 12px; top: 11px; color: var(--signal); }
+.alerts .warn, .alerts .warns > div { color: var(--text); font-weight: 500; }
+.alerts #winonly { font-weight: 650; }
+.warns { display: grid; gap: 4px; }
+.warns:empty { display: none; }
+.alerts:not(:has(> :not(svg):not([hidden]):not(:empty))) { display: none; }
+/* the small print, grouped on one line: characters, "not sent until", read marks */
+.notes { display: flex; flex-wrap: wrap; align-items: baseline; font: 13px/19px var(--font); color: var(--text-2); }
+.notes > #scroll::before { content: "\00B7"; margin-inline: 7px; }
+/* each on its own line, so no line starts with a dot ("not sent until" is long since Send later) */
+.notes > :is(#marks, #unread, #notyet) { flex-basis: 100%; }
+.notes #scroll { color: var(--text); font-weight: 600; }
+
+#choose { margin-inline-start: auto; }
+/* Send later: a quiet second button beside Send (Send stays the strongest); its picker opens inside the card */
+#sendlater { margin-left: auto; padding-inline: 16px; min-width: 0; }
+.picker { display: grid; gap: 10px; padding: 12px 14px; border-radius: var(--r-box); background: var(--sunk); }
+.picker .ptitle { font: 600 15px/22px var(--font); color: var(--text); }
+.pickrow { display: flex; flex-wrap: wrap; gap: 10px; }
+.pickrow label { display: grid; gap: 2px; font: 13px/18px var(--font); color: var(--text-2); }
+.pickrow input { min-height: 40px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 10px; background: var(--card); color: var(--text); font: 500 15px/20px var(--font); }
+.pickrow input:focus-visible, .pchoice input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pwhen { display: grid; gap: 4px; font: 14px/20px var(--font); color: var(--text); }
+.pwhen:empty { display: none; }
+.pwhen b { font-weight: 650; overflow-wrap: anywhere; }
+.pchoices { display: grid; gap: 6px; }
+.pchoice { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.pchoice input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.pon, .son { display: flex; gap: 6px; align-items: flex-start; font: 600 13px/19px var(--font); color: var(--text); }
+.pon svg.ic { margin-top: 2px; color: var(--accent-text); }
+.picker .row, #srow { direction: ltr; } /* as the draft's row: Cancel on the left, the press on the right, in every language */
+.picker .row { justify-content: flex-end; }
+.picking #edit, .picking #undo { display: none; }
+/* stored for later: the message stays; the line says when, with Cancel, Change time and Send now below it */
+.foot[data-mark="sched"] .m-late { display: block; }
+.foot[data-mark="sched"] .mark { color: var(--accent-text); }
+.sched .foot { align-items: center; gap: 12px; min-height: var(--control); padding: 10px 14px; border-radius: var(--r-box); background: var(--sunk); }
+.sched .foot .mark { width: 24px; height: 24px; }
+.sched .status { font: 14px/20px var(--font); color: var(--text); }
+#srow { justify-content: flex-start; }
+#srow .btn { padding-inline: 16px; min-width: 0; }
+/* a narrow chat: the three buttons share one row, Send still the strongest */
+@media (max-width: 440px) { #row .btn, #srow .btn { flex: 1 1 auto; min-width: 0; padding-inline: 12px; } #sendlater { margin-left: 0; } }
+/* while sending or setting aside, the turning ring on the button says it and the words stay for screen readers, so the
+   card keeps its height; without motion the ring does not turn, so the words show. While the file window is open the
+   words say where to look, so they always show. */
+@media (prefers-reduced-motion: no-preference) {
+  .card.busy:not(.choosing) .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .card.busy:not(.choosing) .foot { margin-block-start: calc(-1 * var(--gap)); }
+}
+/* a draft that ended (.done; .ended: it expired on the card's own clock) is no longer edited or decided on: the advice for the decision goes, what was sent stays */
+:is(.done, .ended, .sched) #edit, :is(.done, .ended, .sched) #undo, :is(.done, .ended, .sched) .editrow:has(#edited[hidden]), :is(.done, .ended, .sched) .notes, :is(.done, .ended) .row, .sched #row, :is(.done, .ended, .sched) #first, :is(.done, .ended, .sched) #warns, :is(.done, .ended, .sched) #winonly, :is(.done, .ended, .sched) #choosenote { display: none; }
+:is(.done, .ended, .sched) .alerts:not(:has(> :is(#bidi, #joiners):not([hidden]))) { display: none; }
+@media (max-width: 380px) { .bubble, .file { max-width: 100%; } }
+@media (forced-colors: active) { .bubble, .file, .alerts { border: 1px solid CanvasText; } }
+</style>
+</head>
+<body>
+<main class="card" id="card" aria-labelledby="title">
+  <div class="head">
+    <svg class="sail" viewBox="0 0 128 128" aria-hidden="true"><path fill="#E5383B" d="M58 10 L58 88 L14 88 C36 70 50 44 58 10 Z"/><path fill="#2F7BE5" d="M70 24 C92 40 108 62 114 88 L70 88 Z"/><path stroke="#2F7BE5" stroke-width="8" stroke-linecap="round" fill="none" d="M14 104 C32 118 50 118 64 106 C78 94 98 96 114 108"/></svg>
+    <div class="t" id="title"></div>
+    <div class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M12 6v6l4 2"/></svg><span class="clock" id="clock" aria-live="off"></span></div>
+  </div>
+  <div class="to" id="to" hidden><span class="lbl" id="tolabel"></span><span class="who"><b><bdi id="toname"></bdi></b> <span class="num" id="tonum"></span> <span class="kind" id="own" hidden></span> <span class="kind" id="kind" hidden></span></span></div>
+  <div class="msg">
+    <div class="file" id="file" hidden><img id="preview" alt="" hidden><svg class="ic ficon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6"/></svg><span class="fn" id="fname"></span><span class="fm" id="fmeta"></span></div>
+    <div class="bubble" id="text" dir="auto" hidden></div>
+    <textarea class="bubble editor" id="editor" dir="auto" rows="1" spellcheck="true" hidden></textarea>
+    <div class="editrow" id="editrow" hidden><span class="edited" id="edited" hidden><span id="editedtxt"></span><button type="button" class="link" id="undo"></button></span><button type="button" class="link" id="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4"/></svg><span id="edittxt"></span></button></div>
+  </div>
+  <div class="note" id="editnote" role="status" aria-live="polite" hidden></div>
+  <div class="tags" id="tags" hidden></div>
+  <div class="note" id="plainat" hidden></div>
+  <div class="note" id="choosenote" hidden></div>
+  <div class="alerts" id="alerts"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/></svg><div class="warn" id="first" hidden></div><div class="warn" id="bidi" hidden></div><div class="warn" id="joiners" hidden></div><div class="warns" id="warns"></div><div class="warn" id="winonly" hidden></div></div>
+  <div class="notes" id="meta" hidden><span id="chars"></span><span id="scroll" hidden></span><span id="notyet"></span><span id="marks" hidden></span><span id="unread" hidden></span></div>
+  <div class="row" id="row">
+    <button type="button" class="btn quiet" id="notnow" disabled></button>
+    <button type="button" class="btn quiet" id="sendlater" disabled></button>
+    <button type="button" class="btn main" id="send" disabled></button>
+    <button type="button" class="btn main" id="choose" hidden></button>
+  </div>
+  <section class="picker" id="picker" aria-labelledby="ptitle" hidden>
+    <div class="ptitle" id="ptitle"></div>
+    <div class="note" id="plead"></div>
+    <div class="pickrow"><label for="pday"><span id="pdaylbl"></span><input type="date" id="pday"></label><label for="ptime"><span id="ptimelbl"></span><input type="time" id="ptime"></label></div>
+    <div class="note" id="psugg" hidden></div>
+    <div class="pwhen" id="pwhen" aria-live="polite"></div>
+    <div class="pon" id="ponrow" aria-live="polite" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M12 6v6l4 2"/></svg><span id="pon"></span></div>
+    <div class="warn" id="pnote" role="status" aria-live="polite" hidden></div>
+    <div class="row"><button type="button" class="btn quiet" id="pback"></button><button type="button" class="btn main" id="pyes" disabled></button></div>
+  </section>
+  <div class="foot" id="foot">
+    <span class="mark" aria-hidden="true"><svg class="ic m-ok" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0"/><path class="tick" d="M8 12l2.5 2.5L16 9"/></svg><svg class="ic m-no" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M8 12h8"/></svg><svg class="ic m-hot" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M12 8v4M12 16h.01"/></svg><svg class="ic m-late" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M12 6v6l4 2"/></svg></span>
+    <div class="otext"><div class="otitle" id="otitle" hidden></div><div class="status" id="status" role="status" aria-live="polite"></div><div class="son" id="son" hidden></div></div>
+    <time class="at" id="at" hidden></time>
+  </div>
+  <div class="row" id="srow" hidden><button type="button" class="btn quiet" id="scancel" disabled></button><button type="button" class="btn quiet" id="smove" disabled></button><button type="button" class="btn quiet" id="snow" disabled></button></div>
+  <div class="note" id="snote" role="status" aria-live="polite" hidden></div>
+</main>
+<script>/*@card.js*/</script>
+<script>
+"use strict";
+(() => {
+  const { request, notify, fill } = HyCard; // card.js
+  const $ = (id) => document.getElementById(id);
+  const ui = { send: $("send"), notnow: $("notnow"), status: $("status"), clock: $("clock") };
+  // English texts until the draft result brings Halyard's own (its language, from locales/go "card.*").
+  let T = {
+    title: "WhatsApp message draft", title_sent: "WhatsApp message", to: "To", not_yet: "Not sent until you press Send, or at the time you set with Send later.", scroll: "Scroll to read all.",
+    chars: "{n} characters", hidden: "This draft has hidden characters that can make text look different. They are shown as small boxes with a code. Read it carefully.",
+    first_send: "You have never written to this chat before.", mark_read: "Sending marks {n} unread messages in this chat as read.",
+    file: "{type}, {size}", not_now: "Not now", send: "Send",
+    waiting: "Waiting for the draft…", sending: "Sending…", setting_aside: "Setting aside…",
+    no_draft: "This chat did not give the card a draft. Open Halyard's window to send.",
+    no_value: "Send does not work on this card in this app. The draft waits in Halyard's window.",
+    not_started: "This chat did not start the card. The draft waits in Halyard's window.",
+    expires_in: "expires in {time}", expired_clock: "expired", sent_to: "Sent to {name}",
+    type_image: "{type} image", type_video: "{type} video", type_audio: "{type} audio", type_doc: "{type} document", type_file: "{type} file", type_other: "File",
+    expired_card: "This draft expired. Nothing was sent.",
+    no_answer: "Halyard did not answer, so this press is not confirmed. Check Halyard's window before you try again.",
+    unknown_answer: "Unknown answer. Check Halyard's window.", cancelled: "The draft was cancelled.", refused: "The draft was refused.",
+    "st.sent": "Sent.", "st.sent_window": "Already sent from Halyard's window.", "st.sent_card": "Already sent from a card in the chat.",
+    "st.declined": "Not sent. The draft was set aside.", "st.declined_window": "Not sent: Not now was pressed in Halyard's window.",
+    "st.declined_card": "Not sent: Not now was pressed on a card in the chat.", "st.expired": "This draft expired. Nothing was sent.",
+    "st.replaced": "This draft was changed. Use the newest card. Nothing was sent.",
+    "st.dropped": "This draft ended (Halyard restarted, or it was dropped). Nothing was sent.",
+    "st.gone": "This draft no longer exists (it ended, or Halyard restarted). Nothing was sent.",
+    "st.used": "Send was already pressed for this draft. Nothing more was sent.",
+    "st.chat_removed": "Not sent: this chat was taken off the readable list after the draft was made.",
+    "st.stale": "This card does not match the stored draft. Nothing was sent.",
+    "st.shown_changed": "What this card showed is not the stored draft. Nothing was sent.",
+    "st.not_opened": "This card is no longer valid for this draft. Use Halyard's window. Nothing was sent.",
+    "st.card_off": "The Send card is switched off in Halyard's window. The draft waits there.",
+    "st.not_sent": "Not sent.", "st.unknown": "The outcome is unknown: the message may or may not have arrived. It is not retried.",
+    "st.sending": "Send was pressed; Halyard is sending it.",
+    "model.sent": "Halyard card for draft {id}: the person pressed Send; it was sent.",
+    "model.declined": "Halyard card for draft {id}: the person pressed Not now; nothing was sent.",
+    "model.not_sent": "Halyard card for draft {id}: nothing was sent ({why}).",
+    group: "Group", group_warn: "This is a group. Halyard does not know how many people will see it.",
+    self_name: "The name was chosen by the person. Anyone can pick any name. Trust the number, not the name.",
+    number_unknown: "Number not known", own: "You (your own chat)",
+    lid_warn: "The phone number is not known. WhatsApp gives only a private ID for this chat. Check the name before you press Send.",
+    unreadable: "Your AI cannot read this chat.", changed: "This draft replaces an earlier one. Read it again before you send.",
+    joiners: "This draft has many invisible joiners between letters or emoji. They could carry hidden information.",
+    window_only: "Send is off on this card. Open Halyard's window to send this one.",
+    notifies: "Notifies:", notifies_all: "Notifies everyone in this group ({n} members).", notifies_all_unknown: "Notifies everyone in this group.",
+    tag_unknown: "Name and number not known", plain_at: "Plain text, notifies nobody:",
+    voice: "Voice message, {time}", audio: "Audio file, {time}",
+    "st.member_left": "Not sent: a tagged person is no longer in this group.",
+    "st.members_unknown": "Not sent: Halyard could not check that the tagged people are still in the group. Try again in Halyard's window.",
+    choose: "Choose file", choose_note: "Choose the file to send. Halyard makes the draft from it; then you check it here and press Send.",
+    choosing: "Choose the file in the window that opened.", choose_cancelled: "No file chosen. Nothing changed.",
+    choose_busy: "Another file window is open. Finish that one first.", choose_gone: "This card can no longer choose a file. Ask your AI to start again.",
+    "model.picked": "Halyard card: the person chose a file; draft {id} waits for Send or Not now on the card.",
+    edit: "Edit", edit_label: "Message text", edited: "Edited by you.", undo: "Undo",
+    edited_window: "Changed in Halyard's window. Read it again before you send.", edited_card: "Changed on another card in the chat. Read it again before you send.",
+    edit_conflict: "This draft was changed elsewhere first. Your typing is still here: change it again to keep it, or press Escape.",
+    edit_failed: "Your change was not kept: Halyard did not answer. Nothing was sent.",
+    edit_check: "Your change brings something new to check. Press Send again when it is right.",
+    lost: "{name} is no longer notified.", lost_all: "Everyone in the group is no longer notified.",
+    "e.refused_char": "Not kept: {char} is a character no chat message needs. Nothing was sent.", "e.too_long": "Not kept: the text is too long. Nothing was sent.",
+    "e.empty": "Not kept: a message needs text or a file. Nothing was sent.", "e.secret": "Not kept: the text looks like a private key. Nothing was sent.",
+    "e.no_earlier": "That earlier text is no longer kept.", "st.edited": "This draft was changed elsewhere. Nothing was sent.",
+    send_later: "Send later", later_title: "Send later", later_lead: "Pick a day and a time. Halyard sends exactly this message then, once.",
+    later_day: "Day", later_time: "Time", later_when: "{day}, {date}, {time} ({zone})", later_on: "At that time your computer must be on and awake (not asleep), signed in and online, with Halyard running.",
+    later_gap: "{time} does not exist on that day: the clock jumps forward. It goes out: {when}.",
+    later_twice: "{time} happens twice on that day: the clock goes back. Pick one:", later_range: "Pick a time from 2 minutes to 14 days from now.",
+    later_pick: "Pick a day and a time first.", later_suggest: "Suggested by your AI. Check the day and the time before you press.",
+    later_yes: "Send later", later_back: "Cancel", later_move_title: "New time for this message", later_move_yes: "Set new time",
+    sched_title: "Scheduled", sched_at: "Goes out: {when}", sched_cancel: "Cancel", sched_move: "Change time", sched_now: "Send now",
+    sched_cancelled: "Cancelled. It will not be sent.", sched_sending: "Being sent now",
+    changed_waits: "You changed this message. This card still shows the first version; your changed text is the one that goes out.",
+    changed_before: "You changed this message before it went out. This card still shows the first version; what was sent is in your WhatsApp chat.",
+    sched_reloaded: "To cancel it or change the time, use Halyard's window: it has the list of scheduled messages.",
+    sched_changed: "The time was changed in Halyard's window, which has the list of scheduled messages.",
+    sched_sent: "Sent at the time you set.",
+    sched_missed: "Not sent at the time set. Halyard's window has it under Missed: send it now, give it a new time or delete it.",
+    sched_restored: "Taken back from Scheduled in Halyard's window, to send it now.",
+    scheduling: "Scheduling…", cancelling: "Cancelling…", now_window: "It now waits in Halyard's window as a draft.",
+    "st.scheduled": "Not sent now: this draft was scheduled with Send later. Halyard's window has the list.",
+    "le.bad_time": "Pick a time from 2 minutes to 14 days from now.", "le.too_close": "That time has passed. Nothing was scheduled. Pick a new time.",
+    "le.time_changed": "The time shown changed. Pick the time again.", "le.schedule_full": "20 messages are already scheduled. Cancel one first.",
+    "le.schedule_gone": "This scheduled message no longer waits: it was sent, cancelled or changed.",
+    "le.sending": "It is being sent right now and can no longer be stopped. It may already have arrived.", "le.sent_already": "It was already sent.",
+    "le.not_this_view": "This card can no longer change this message. Use Halyard's window: it has the list.",
+    "le.made_again": "Not scheduled: this draft came back from Scheduled with Send now. To send it later, press Not now: the message goes back to Scheduled in Halyard's window, where you give it a new time.",
+    "model.scheduled": "Halyard card for draft {id}: the person pressed Send later; it goes out {when}, once, if at that time this computer is on and awake (not asleep), signed in and online, with Halyard running. Nothing was sent yet.",
+    "model.sched_moved": "Halyard card for draft {id}: the person gave the scheduled message a new time: {when}. Nothing was sent yet.",
+    "model.sched_cancelled": "Halyard card for draft {id}: the person cancelled the scheduled message; nothing was sent.",
+    // the way it goes out: handed to WhatsApp (it sends it by itself) or Halyard's clock (later_on)
+    later_on_whatsapp: "WhatsApp sends it at that time by itself. Your computer can be off.",
+    sched_title_whatsapp: "Scheduled with WhatsApp",
+    sched_on_whatsapp: "Handed to WhatsApp. It goes out at that time even if this computer is off, asleep or offline, or Halyard is closed or removed. Cancel and Change time first ask WhatsApp to give it back; if WhatsApp does not, it still goes out.",
+    sched_handing: "Being handed to WhatsApp now.",
+    sched_take_back: "This chat was taken off the list your AI may read, so Halyard is asking WhatsApp to give the message back. Until WhatsApp does, it still goes out at the time set.",
+    sched_unlinked: "Halyard is no longer linked to WhatsApp, so it can no longer take this message back. WhatsApp still sends it at the time set.",
+    sched_account: "Another WhatsApp account is linked to Halyard now, so it can no longer take this message back. WhatsApp still sends it at the time set.",
+    sched_wa_refused: "Not scheduled: WhatsApp did not take the message, so nothing was handed over. It waits in Halyard's window under Scheduled, where you can give it to Halyard's clock instead.",
+    sched_wa_full: "Not scheduled: WhatsApp already holds as many scheduled messages for this chat as it allows. The message waits in Halyard's window under Scheduled, where you can give it to Halyard's clock instead.",
+    sched_offline: "Not scheduled: WhatsApp was not connected, so nothing was handed over. The message waits in Halyard's window under Scheduled: give it a new time there once Halyard is connected.",
+    sched_handover_unknown: "WhatsApp did not answer in time, so it is not known whether it took the message: it may go out at the time set. Halyard does not hand it over again. Halyard's window lists it as not known.",
+    sched_no_word: "Its time passed and WhatsApp gave no word whether it went out. Check the chat on your phone. Halyard's window lists it as not known.",
+    sched_wa_failed: "WhatsApp said at that time that it could not send it. Halyard's window has it under Missed: send it now, give it a new time or delete it.",
+    sched_taken_back: "WhatsApp gave the message back and it was not sent. Halyard's window has it under Missed: send it now, give it a new time or delete it.",
+    sched_sent_whatsapp: "WhatsApp sent it at the time you set.",
+    "le.way_changed": "Nothing was scheduled: how it goes out has just changed. Read the line above again, then press again.",
+    "le.native_too_close": "Nothing was scheduled: that time is now too close for WhatsApp to send it by itself. Read how it goes out now (by Halyard's clock your computer must be on then), then press again.",
+    "le.handing": "It is being handed to WhatsApp right now. Try again in a moment.",
+    "le.kept": "Not done: Halyard could not take the message back from WhatsApp. It still goes out at the time set.",
+    "le.kept_offline": "Not done: Halyard is not connected to WhatsApp now, so it could not take the message back. WhatsApp still sends it at the time set, even with this computer off.",
+    "le.kept_refused": "Not done: WhatsApp did not give the message back. It still goes out at the time set.",
+    "le.kept_account": "Not done: another WhatsApp account than the one linked now handed this message over, so Halyard cannot take it back. WhatsApp still sends it at the time set.",
+    "le.not_known": "Not done: WhatsApp did not answer in time, so it is not known whether it gave the message back. It may still go out at the time set. Try again in a moment.",
+    sched_cancelled_wa: "Cancelled. WhatsApp was asked to take it back and accepted the request; Halyard will not send it.",
+    "model.sched_cancelled_wa": "Halyard card for draft {id}: the person cancelled the scheduled message; WhatsApp was asked to take it back and accepted the request.",
+    sched_take_back_accepted: "WhatsApp was asked to take the message back and accepted the request; Halyard did not send it. Halyard's window has it under Missed.",
+    "le.send_now_held": "Not done, so that it cannot arrive twice: cancel it, or let WhatsApp send it at the time set, and ask for a new message if you need another time.",
+    "le.change_taken_back": "Not changed: WhatsApp accepted the request to give the message back, but the new time could not be saved. It now waits under Missed in Halyard's window, and Halyard does not send it by itself.",
+    "model.scheduled_whatsapp": "Halyard card for draft {id}: the person pressed Send later; it was handed to WhatsApp, which sends it {when}, once, by itself, also if this computer is off then. Nothing was sent yet.",
+    "model.sched_not_taken": "Halyard card for draft {id}: the person pressed Send later, but WhatsApp did not take the message ({why}); nothing was sent. It waits in Halyard's window under Scheduled, where the person decides.",
+    "model.sched_unknown": "Halyard card for draft {id}: the person pressed Send later; it is not known whether WhatsApp took the message, so it may go out {when}. Do not schedule it again.",
+    lang: "en", dir: "ltr",
+  };
+  function texts(t) {
+    if (t && typeof t === "object") for (const [k, v] of Object.entries(t)) if (typeof v === "string" && v) T[k] = v;
+    document.documentElement.lang = T.lang || "en";
+    document.documentElement.dir = T.dir === "rtl" ? "rtl" : "ltr";
+    $("title").textContent = T.title; $("tolabel").textContent = T.to; $("notyet").textContent = T.not_yet;
+    $("scroll").textContent = T.scroll; $("bidi").textContent = T.hidden; $("first").textContent = T.first_send;
+    ui.notnow.textContent = T.not_now; ui.send.textContent = T.send;
+    $("kind").textContent = T.group; $("unread").textContent = T.unreadable; $("winonly").textContent = T.window_only;
+    $("joiners").textContent = T.joiners;
+    $("choose").textContent = T.choose; $("choosenote").textContent = T.choose_note;
+    $("edittxt").textContent = T.edit; $("undo").textContent = T.undo; $("editedtxt").textContent = T.edited;
+    $("editor").setAttribute("aria-label", T.edit_label);
+    $("sendlater").textContent = T.send_later; $("plead").textContent = T.later_lead; $("pdaylbl").textContent = T.later_day;
+    $("ptimelbl").textContent = T.later_time; $("psugg").textContent = T.later_suggest;
+    $("pback").textContent = T.later_back; $("scancel").textContent = T.sched_cancel; $("smove").textContent = T.sched_move;
+    $("snow").textContent = T.sched_now;
+  }
+  texts(null);
+
+  // state: wait (no draft yet), check (asking for the current state), ready, busy, done (final), stale (expired or no value)
+  // choose (a card from choose_file waits for "Choose file"), picking (the file window is open), pick (Send later's picker
+  // is open), scheduled (this card stored the draft for later and holds the value to act on it)
+  let state = "wait", card = null, timer = 0, pick = null;
+  // Send is on only when all of these hold (Not now needs none of them):
+  //  readAll: the whole text was in view (scrolledEnd: the person scrolled to its end);
+  //  armed: ARM_MS passed since this draft was shown with a size on screen, as in Halyard's window (a click meant for
+  //    something else cannot land on Send); a new draft, or a card taken off screen before that, starts it again;
+  //  !windowOnly: nothing the card cannot show in full (hidden characters, many joiners, a tagged person it cannot name).
+  //  A file never keeps Send off: the press names the file's SHA-256, which the card shows, and the daemon sends only
+  //  the frozen bytes with that hash.
+  const ARM_MS = 1000;
+  let readAll = true, scrolledEnd = false, armed = false, windowOnly = false, armTimer = 0;
+  // the person's own changes of the text: edit is the open text field ({start: the revision shown when it opened, kept:
+  // a revision was kept since, timer, dirty: typing not kept yet, failed: the last keeping was refused, composing});
+  // pressing: Send waits for the last typing to be kept
+  let edit = null, pressing = false, saving = 0;
+  // when the last kept change brought something new to see (a tag dropped, a box): a press on Send right after it waits
+  // for another press, also when the field had already closed (clicking Send first leaves the field, which keeps it)
+  let noticeAt = 0;
+  const NOTICE_MS = 1500;
+  window.__card = { get state() { return state; }, get armed() { return armed; }, get windowOnly() { return windowOnly; }, get pick() { return pick && pick.id; },
+    get id() { return card && card.id; }, get editing() { return !!edit; }, get sched() { return sched ? sched.id : ""; }, get pickAt() { return pickAt; }, get saving() { return saving > 0 || !!(edit && (edit.dirty || edit.timer)); } }; // read by the test host only
+
+
+  // The line under the buttons (in their place once the draft ended): a sign beside it ("ok" sent, "no" not sent, "hot"
+  // did not work, "late" expired, "" none), the words, and from finish() a title and the time. again: it comes in anew.
+  const foot = $("foot");
+  function mark(m, again) {
+    if (m) foot.dataset.mark = m; else delete foot.dataset.mark;
+    foot.classList.toggle("has", !!ui.status.textContent || !$("otitle").hidden);
+    if (again) { foot.classList.remove("in"); void foot.offsetWidth; foot.classList.add("in"); }
+  }
+  function say(msg, kind) {
+    ui.status.textContent = msg; ui.status.className = "status" + (kind ? " " + kind : "");
+    if (state !== "done") { $("otitle").hidden = $("at").hidden = true; mark(msg && kind === "hot" ? "hot" : "", !!msg && kind === "hot"); }
+  }
+  // busy: the pressed button turns a small ring until the answer comes ("" for none)
+  function busy(id) {
+    for (const b of [ui.send, ui.notnow, $("choose"), $("sendlater")]) b.classList.toggle("busy", b.id === id);
+    $("card").classList.toggle("busy", !!id);
+    $("card").classList.toggle("choosing", id === "choose"); // the words say where to look: they stay on screen
+  }
+  function buttons(on) {
+    ui.send.disabled = !on || pressing || !readAll || !armed || windowOnly; ui.notnow.disabled = !on || pressing; $("edit").disabled = $("undo").disabled = !on || pressing;
+    $("sendlater").disabled = ui.send.disabled; // Send later needs what Send needs: the whole text read, the second passed
+  }
+  say(T.waiting);
+
+  /*@hidden.js*/
+  /*@chats.js*/
+  // The text as the receiver sees it: each tag ("@" and the member's id) shown as "@" and the member's name (their number
+  // when no name is known), the number in the tooltip. Everything else as render() draws it.
+  // pieces splits the text into plain parts ({text}) and tags ({m, label}: the label is what the reader sees after "@").
+  function pieces(s, mentions) {
+    const out = [], ats = mentions.map((m) => m.at).sort((a, b) => b.length - a.length);
+    let rest = String(s);
+    while (rest) {
+      let at = -1, tok = "";
+      for (const a of ats) {
+        let i = rest.indexOf(a);
+        while (i >= 0 && /[\p{L}\p{N}_]/u.test(rest.charAt(i + a.length))) i = rest.indexOf(a, i + 1);
+        if (i >= 0 && (at < 0 || i < at)) { at = i; tok = a; }
+      }
+      if (at < 0) { out.push({ text: rest }); break; }
+      if (at > 0) out.push({ text: rest.slice(0, at) });
+      const m = mentions.find((x) => x.at === tok);
+      out.push({ m, label: m.name || m.number || tok.slice(1) });
+      rest = rest.slice(at + tok.length);
+    }
+    return out;
+  }
+  function renderText(el, s, mentions) {
+    el.textContent = "";
+    for (const p of pieces(s, mentions)) {
+      if (!p.m) { renderMore(el, p.text); continue; }
+      const b = document.createElement("span");
+      b.className = "mention"; b.append("@"); renderMore(b, p.label);
+      if (p.m.number) b.title = p.m.number;
+      el.append(b);
+    }
+  }
+  // The number of characters the reader sees: a tag counts as "@" and the name shown for it, never its id form
+  // (internal/approval.ShownText is the same in Go, for the answer to the AI).
+  const shownLength = (s, mentions) => pieces(s, mentions).reduce((n, p) => n + [...(p.m ? "@" + p.label : p.text)].length, 0);
+  // The read-to-the-end gate, measured again whenever the text's box changes size (a host may show the card at zero
+  // height, or hidden, first): text that has no size yet counts as not read.
+  function fits() { const t = edit ? $("editor") : $("text"); return t.hidden || (t.clientHeight > 0 && t.scrollHeight <= t.clientHeight + 1); }
+  function gate() {
+    if (!card) return;
+    readAll = scrolledEnd || fits();
+    $("scroll").hidden = readAll;
+    if (state === "ready") buttons(true);
+  }
+  function size(n) {
+    if (!(n >= 0)) return "";
+    if (n < 1024) return n + " B";
+    if (n < 1048576) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + " KB";
+    return (n / 1048576).toFixed(1) + " MB";
+  }
+  // A final answer: the buttons go and the answer takes their place, as one line: a sign, the words, and for this card's
+  // own press (own) the time. Sent also says to whom; the plain "Sent." is then left to screen readers.
+  // A file's type in plain words: "PNG image", "PDF document", "ZIP file" (the letters from the name's ending, else from
+  // the type), never "image/png".
+  function plainType(f) {
+    const mime = String(f.mime || "").toLowerCase(), top = mime.split("/")[0], sub = mime.split("/")[1] || "";
+    const end = /\.([A-Za-z0-9]{1,5})$/.exec(String(f.name || ""));
+    const media = top === "image" || top === "video" || top === "audio";
+    const doc = top === "text" || /pdf|msword|officedocument|opendocument|rtf|epub/.test(sub);
+    const letters = (end ? end[1] : media || doc ? sub.replace(/^(x-|vnd\.)/, "").split(/[.+;-]/)[0] : "").toUpperCase();
+    if (!/^[A-Z0-9]{1,8}$/.test(letters)) return T.type_other;
+    return fill(top === "image" ? T.type_image : top === "video" ? T.type_video : top === "audio" ? T.type_audio : doc ? T.type_doc : T.type_file, { type: letters });
+  }
+  function finish(msg, kind, clock, own) {
+    state = "done"; clearInterval(timer); buttons(false); busy(""); sched = null; clearTimeout(pickArm); clearTimeout(schedArm);
+    $("row").hidden = true; $("notyet").hidden = true; $("marks").hidden = true; $("card").classList.add("done");
+    $("picker").hidden = $("srow").hidden = $("son").hidden = $("snote").hidden = true; $("card").classList.remove("sched", "picking");
+    ui.clock.textContent = clock || ""; ui.clock.className = "clock";
+    say(msg, kind);
+    const sent = kind === "ok", title = $("otitle");
+    if (sent) $("title").textContent = T.title_sent; // no longer a draft
+    title.textContent = ""; title.hidden = !(sent && card);
+    if (sent && card) {
+      const who = document.createElement("bdi"), parts = T.sent_to.split("{name}");
+      render(who, card.label);
+      title.append(parts[0], who, parts.slice(1).join("{name}"));
+    }
+    ui.status.classList.toggle("sr", sent && !!card && msg === T["st.sent"]);
+    const at = $("at"), now = new Date();
+    at.hidden = !own;
+    if (own) {
+      at.dateTime = now.toISOString();
+      try { at.textContent = new Intl.DateTimeFormat(T.lang || undefined, { hour: "numeric", minute: "2-digit" }).format(now); }
+      catch (e) { at.textContent = now.toTimeString().slice(0, 5); }
+    }
+    mark(sent ? "ok" : kind === "hot" ? (clock === T.expired_clock ? "late" : "hot") : kind === "busy" ? "" : kind === "sched" ? "sched" : "no", true);
+  }
+
+  // The text for a draft that is no longer waiting, from halyard_card_state or a refused press.
+  function stateText(st, place) {
+    switch (st) {
+      case "sent": return [place === "window" ? T["st.sent_window"] : place === "card" ? T["st.sent_card"] : T["st.sent"], "ok"];
+      case "declined": return [place === "window" ? T["st.declined_window"] : place === "card" ? T["st.declined_card"] : T["st.declined"], ""];
+      case "expired": return [T["st.expired"], "hot", T.expired_clock];
+      case "replaced": return [T["st.replaced"], "hot"];
+      case "edited": return [T["st.edited"], "hot"];
+      case "dropped": return [T["st.dropped"], "hot"];
+      case "not_sent": return [T["st.not_sent"], "hot"];
+      case "unknown": return [T["st.unknown"], "hot"];
+      case "approved, sending": return [T["st.sending"], "busy"];
+      case "scheduled": case "with_whatsapp": case "handing": return [T["st.scheduled"], "sched"];
+      default: return [T["st.gone"], "hot"];
+    }
+  }
+
+  // A draft that no longer waits (halyard_card_state, a refused press): how it ended, or, for one scheduled with Send
+  // later, the state of the message stored for it and its moment. note: what the line under it says instead of
+  // "Halyard's window has the list" (a card that cannot act on it: shown again, or moved elsewhere).
+  // went: what really went out, when the person changed the text this card was drawn with (only for this card's own value)
+  function endState(sc, note, went) {
+    if (went) wentOut(went);
+    if ((typeof sc.schedule === "string" && sc.schedule) || ["scheduled", "with_whatsapp", "handing", "missed", "stopped", "cancelled", "restored"].includes(sc.state)) { schedEnd(sc, note); return; }
+    const w = stateText(sc.state, sc.place); finish(w[0], w[1], w[2]); if (sc.state === "sent" && changedSince(sc)) snote(T.changed_before);
+  }
+  // A card shown again has only the AI's first text. When the person changed it before it went out, the card says so:
+  // the first version must never stand there as what was sent.
+  let wentShown = false;
+  function wentOut(w) {
+    if (!card || !w || typeof w.text !== "string") return;
+    card.text = card.shown = w.text; card.mentionAll = w.mention_all === true;
+    card.mentions = (Array.isArray(w.mentions) ? w.mentions : []).filter((m) => m && typeof m.jid === "string" && typeof m.at === "string" && m.at.length > 1)
+      .map((m) => ({ jid: m.jid, at: m.at, name: typeof m.name === "string" ? m.name : "", self: m.name_source === "chosen by the contact", number: /^\+[0-9][0-9 ]*$/.test(String(m.number)) ? m.number : "" }));
+    renderText($("text"), card.text, card.mentions); $("text").hidden = card.text === "";
+    $("edited").hidden = false; chars(); wentShown = true;
+  }
+  function changedSince(sc) { return !wentShown && !!card && typeof sc.current === "string" && sc.current !== "" && sc.current !== card.id; }
+  // How it goes out (sc.way): "whatsapp", handed to WhatsApp, which sends it by itself (the computer can be off), or
+  // Halyard's clock; why it is in its state: sc.reason (schedule.state's reason code).
+  function schedEnd(sc, note) {
+    const when = whenOf(sc.local), wa = sc.way === "whatsapp" || sc.state === "with_whatsapp" || sc.state === "handing", why = String(sc.reason || "");
+    switch (sc.state) {
+      case "scheduled": case "with_whatsapp":
+        finish(when ? fill(T.sched_at, { when }) : T["st.scheduled"], "sched");
+        $("otitle").textContent = wa ? T.sched_title_whatsapp : T.sched_title; $("otitle").hidden = false; mark("sched");
+        if (when) { $("son").textContent = wa ? T.sched_on_whatsapp : T.later_on; $("son").hidden = false; snote([changedSince(sc) ? T.changed_waits : "", reasonNote(sc), note || T.sched_reloaded].filter(Boolean).join(" ")); }
+        return;
+      case "handing": finish(T.sched_handing, "busy"); return;
+      case "sending": finish(T.sched_sending, "busy"); return;
+      case "sent": finish(wa ? T.sched_sent_whatsapp : T.sched_sent, "ok"); if (changedSince(sc)) snote(T.changed_before); return;
+      case "not_sent": finish((wa && notTaken(why)) || T.sched_missed, "hot"); return;
+      case "unknown": finish(wa && why === "no_word" ? T.sched_no_word : wa && (why === "no_answer" || why === "crash") ? T.sched_handover_unknown : T.sched_missed, "hot"); return;
+      case "missed": finish(wa && why === "wa_failed" ? T.sched_wa_failed : wa && why === "taken_back" ? T.sched_taken_back
+        : wa && why === "take_back_accepted" ? T.sched_take_back_accepted : T.sched_missed, "hot"); return;
+      case "stopped": finish(T.sched_missed, "hot"); return;
+      // take_back_accepted: WhatsApp was asked to take it back and accepted the request (not yet proven to keep it back)
+      case "cancelled": finish(why === "take_back_accepted" ? T.sched_cancelled_wa : T.sched_cancelled, ""); return;
+      case "restored": finish(T.sched_restored, ""); return;
+    }
+    const w = stateText(sc.state, sc.place); finish(w[0], w[1], w[2]);
+  }
+  function snote(msg, cls) { const n = $("snote"); n.textContent = msg || ""; n.hidden = !msg; n.className = cls || "note"; }
+  // a message WhatsApp holds that Halyard is taking back, or can no longer take back: it still goes out ("" for none)
+  function reasonNote(sc) {
+    if (sc.state !== "with_whatsapp") return "";
+    switch (sc.reason) {
+      case "take_back": return T.sched_take_back;
+      case "unlinked": return T.sched_unlinked;
+      case "account": return T.sched_account;
+    }
+    return "";
+  }
+  // why WhatsApp did not take a message handed to it at the press (it waits in Halyard's window), "" for another reason
+  function notTaken(why) {
+    switch (why) {
+      case "wa_refused": return T.sched_wa_refused;
+      case "wa_full": return T.sched_wa_full;
+      case "offline": return T.sched_offline;
+    }
+    return "";
+  }
+
+  // how: {own: the revision this card's own change made (the arm delay and the read-to-the-end gate stay as they were:
+  // the person typed it), followed: a newer revision the person made in another view (shown like a new draft)}
+  function show(meta, how) {
+    how = how || {};
+    if (state === "done" || state === "busy" || state === "scheduled" || state === "pick") return; // a pressed card never changes
+    $("card").classList.remove("ended");
+    const c = meta && typeof meta === "object" ? meta : null;
+    if (c) texts(c.texts);
+    if (c && c.off) { say(T["st.card_off"], "hot"); buttons(false); state = "stale"; return; }
+    if (c && c.choose && typeof c.choose === "object") { if (!card && state !== "picking") chooseMode(c.choose); return; }
+    $("choose").hidden = $("choosenote").hidden = true; ui.notnow.hidden = ui.send.hidden = false;
+    const ok = c && typeof c.draft_id === "string" && typeof c.to === "string" && typeof c.text === "string";
+    if (!ok) { say(T.no_draft, "hot"); buttons(false); state = "stale"; return; }
+    const f = c.file && typeof c.file === "object" && typeof c.file.name === "string" ? c.file : null;
+    // the tagged members (none for a draft without tags, or one stored by a card from before tags)
+    const str = (v) => (typeof v === "string" ? v : "");
+    const mentions = (Array.isArray(c.mentions) ? c.mentions : []).filter((m) => m && typeof m.jid === "string" && typeof m.at === "string" && m.at.length > 1)
+      .map((m) => ({ jid: m.jid, at: m.at, name: str(m.name), self: m.name_source === "chosen by the contact", number: /^\+[0-9][0-9 ]*$/.test(str(m.number)) ? m.number : "" }));
+    card = { id: c.draft_id, hash: typeof c.hash === "string" ? c.hash : "", token: typeof c.token === "string" ? c.token : "",
+             to: c.to, toName: typeof c.to_name === "string" ? c.to_name : "", toNumber: typeof c.to_number === "string" ? c.to_number : "",
+             text: c.text, fileSHA: f && typeof f.sha256 === "string" ? f.sha256 : "", expires: Number(c.expires) * 1000,
+             mentions, mentionAll: c.mention_all === true,
+             // what the text field starts with: the text as the reader sees it (each tag as "@" and the name), from Halyard
+             shown: typeof c.shown_text === "string" ? c.shown_text : c.text, editable: c.editable === true, edited: c.edited === true,
+             editedBy: str(c.edited_by),
+             // the AI's suggested moment for Send later: it only fills the picker, named as a suggestion
+             suggest: c.suggest && typeof c.suggest === "object" && Number(c.suggest.at) > 0 && c.suggest.local && /^\d{4}-\d{2}-\d{2}$/.test(str(c.suggest.local.date)) &&
+               /^\d{2}:\d{2}$/.test(str(c.suggest.local.time)) ? { at: Number(c.suggest.at), local: c.suggest.local } : null };
+    // The recipient as the window shows it: a person's number, or "Number not known" (never an id in its place); a
+    // group is named a group.
+    const group = c.chat_type === "group";
+    const number = !group && typeof c.to_number === "string" && /^\+[0-9][0-9 ]*$/.test(c.to_number) ? c.to_number : "";
+    card.label = card.toName || number || (group ? T.group : "") || T.number_unknown; // the recipient in "Sent to"
+    render($("toname"), card.toName || number || (group ? T.group : ""));
+    $("tonum").textContent = group || (number && !card.toName) ? "" : number || T.number_unknown;
+    $("tonum").className = number ? "num" : "unk";
+    // the account's own chat (messages to yourself), as Halyard knows it from the account's id
+    $("own").textContent = T.own;
+    $("own").hidden = group || c.own !== true;
+    $("kind").hidden = !group || !card.toName;
+    renderText($("text"), card.text, mentions);
+    $("text").hidden = card.text === "" || !!edit;
+    $("text").classList.toggle("can", card.editable);
+    // the pencil, and after the person's change "Edited by you" with Undo (back to the AI's text)
+    $("editrow").hidden = !card.editable; $("edit").hidden = !!edit; $("edited").hidden = !card.edited;
+    // who gets notified: one line per tagged person, and everyone
+    const tags = $("tags"); tags.textContent = "";
+    for (const m of mentions) {
+      const d = document.createElement("div"), who = document.createElement("b");
+      d.append(T.notifies, " ");
+      if (m.name || m.number) render(who, m.name || m.number); else who.textContent = T.tag_unknown;
+      d.append(who);
+      if (m.name && m.number) { const n = document.createElement("span"); n.className = "num"; n.textContent = m.number; d.append(" (", n, ")"); }
+      tags.append(d);
+    }
+    if (card.mentionAll) {
+      const d = document.createElement("div"), n = Number(c.group_members);
+      d.className = "warn"; d.textContent = n > 0 ? fill(T.notifies_all, { n }) : T.notifies_all_unknown;
+      tags.append(d);
+    }
+    // the AI's tags the person's changes no longer notify
+    const lost = (Array.isArray(c.dropped_mentions) ? c.dropped_mentions : []).filter((m) => m && typeof m.jid === "string");
+    for (const m of lost) {
+      const d = document.createElement("div"), who = document.createElement("span");
+      d.className = "warn";
+      if (str(m.name) || str(m.number)) render(who, str(m.name) || str(m.number)); else who.textContent = T.tag_unknown;
+      const parts = T.lost.split("{name}");
+      d.append(parts[0], who, parts.slice(1).join("{name}"));
+      tags.append(d);
+    }
+    if (c.dropped_all === true) { const d = document.createElement("div"); d.className = "warn"; d.textContent = T.lost_all; tags.append(d); }
+    tags.hidden = !mentions.length && !card.mentionAll && !lost.length && c.dropped_all !== true;
+    const plain = (Array.isArray(c.plain_at) ? c.plain_at : []).filter((w) => typeof w === "string" && w);
+    $("plainat").textContent = ""; $("plainat").hidden = !plain.length;
+    if (plain.length) { $("plainat").append(T.plain_at, " "); renderMore($("plainat"), plain.join(", ")); }
+    chars();
+    $("file").hidden = !f;
+    if (f) {
+      render($("fname"), f.name);
+      $("fname").title = String(f.mime || ""); // the technical type, for who wants it
+      $("fmeta").textContent = fill(T.file, { type: plainType(f), size: size(Number(f.size)) });
+      const sec = Number(f.seconds);
+      if (sec > 0) {
+        const time = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+        $("fmeta").textContent = fill(f.voice === true ? T.voice : T.audio, { time }) + " · " + size(Number(f.size));
+      }
+      const p = typeof f.preview === "string" && /^data:image\/(jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(f.preview) ? f.preview : "";
+      $("preview").hidden = !p;
+      if (p) $("preview").src = p; else $("preview").removeAttribute("src");
+      const sha = typeof f.sha256 === "string" && /^[0-9a-f]{64}$/.test(f.sha256) ? f.sha256 : "";
+      $("fmeta").title = sha ? "SHA-256 " + sha : ""; // the exact file, for who wants to compare
+      $("file").hidden = false;
+    }
+    $("first").hidden = !c.first_send;
+    if (Number(c.mark_read_count) > 0) { $("marks").textContent = fill(T.mark_read, { n: Number(c.mark_read_count) }); $("marks").hidden = false; }
+    const hidden = !!c.has_hidden || boxes(card.text) + boxes(card.toName) + (f ? boxes(f.name) : 0) + mentions.reduce((n, m) => n + boxes(m.name), 0) > 0;
+    $("bidi").hidden = !hidden;
+    const many = !!c.many_joiners || manyJoiners(card.text) || (f ? manyJoiners(f.name) : false);
+    $("joiners").hidden = !many;
+    const warns = $("warns"); warns.textContent = "";
+    const warn = (s) => { const d = document.createElement("div"); d.className = "warn"; d.textContent = s; warns.append(d); };
+    if (Number(c.ai_revision || c.revision) > 1) warn(T.changed); // the AI replaced an earlier draft
+    if (how.followed && card.editedBy) warn(card.editedBy === "window" ? T.edited_window : T.edited_card); // the person changed it elsewhere
+    if (group && !(card.mentionAll && Number(c.group_members) > 0)) warn(T.group_warn); // the everyone line gives the count
+    if (c.name_source === "chosen by the contact" || mentions.some((m) => m.self)) warn(T.self_name);
+    if (!group && !number) warn(T.lid_warn);
+    $("unread").hidden = c.readable !== false;
+    // Send stays off on the card, with the way to the window, for what only the window shows in full.
+    // A tagged person the card cannot name (neither name nor number known) is also left to the window.
+    windowOnly = hidden || many || mentions.some((m) => !m.name && !m.number);
+    $("winonly").hidden = !windowOnly;
+    $("to").hidden = $("meta").hidden = false;
+    if (how.own) { gate(); buttons(state === "ready"); return; } // the person's own typing: Send's gates stay as they were
+    scrolledEnd = false; gate();
+    for (const id of ["text", "editor"]) $(id).onscroll = () => {
+      const t = $(id);
+      if (id === "editor" && (!edit || Date.now() - edit.opened < 300)) return; // the cursor placed at the end is not reading
+      if (!scrolledEnd && t.clientHeight > 0 && t.scrollTop + t.clientHeight >= t.scrollHeight - 2) { scrolledEnd = true; gate(); }
+    };
+    armed = false; clearTimeout(armTimer); armTimer = 0; arm();
+    if (!card.token || !card.hash) { say(T.no_value, "hot"); buttons(false); state = "stale"; return; }
+    tick(); clearInterval(timer); timer = setInterval(tick, 1000);
+    if (how.followed) { state = "ready"; buttons(true); say(""); return; } // Halyard just opened it for this card
+    // A card shown again (a reopened chat) asks for the draft's current state before it offers Send; a draft the person
+    // changed in another view since comes back as its newest revision, opened for this card.
+    state = "check"; say(T.waiting);
+    const ready = () => { if (state === "check") { state = "ready"; buttons(true); say(""); tick(); } };
+    const base = card;
+    request("tools/call", { name: "halyard_card_state", arguments: { draft_id: base.id, hash: base.hash, token: base.token } }, 10000).then((r) => {
+      if ((state !== "check" && state !== "stale") || card !== base) return; // pressed meanwhile: the press answers
+      const sc = (r && r.structuredContent) || {}, nc = r && r._meta && r._meta["halyard/card"];
+      if (nc && typeof nc === "object" && typeof nc.draft_id === "string" && nc.draft_id !== base.id) { state = "ready"; show(nc, { followed: true }); return; }
+      if (typeof sc.state === "string" && sc.state !== "waiting") { endState(sc, "", r._meta && r._meta["halyard/card-went"]); return; }
+      ready();
+    }, ready);
+  }
+
+  // ---- the person's own changes of the text (halyard_card_edit). Halyard keeps each change as a new revision of the
+  // draft (a new hash and a new one-time value for this card) and checks it like a press; it never comes from the model.
+  const SAVE_MS = 700, ed = $("editor");
+  function chars() { if (card) $("chars").textContent = fill(T.chars, { n: edit ? [...ed.value].length : shownLength(card.text, card.mentions) }); }
+  function sizeEditor() { ed.style.height = "auto"; ed.style.height = Math.min(ed.scrollHeight + 2, 320) + "px"; }
+  function editNote(msg, hot) { const n = $("editnote"); n.textContent = msg || ""; n.hidden = !msg; n.className = hot ? "warn" : "note"; }
+  function openEditor() {
+    if (!card || !card.editable || state !== "ready" || pressing || edit) return;
+    edit = { start: card.id, kept: false, timer: 0, dirty: false, failed: false, composing: false, opened: Date.now() };
+    ed.value = card.shown; ed.hidden = false; $("text").hidden = true; $("edit").hidden = true;
+    sizeEditor(); ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length);
+    editNote(""); chars(); gate();
+  }
+  function closeEditor() {
+    if (!edit) return;
+    clearTimeout(edit.timer); edit = null;
+    ed.hidden = true;
+    if (card) { renderText($("text"), card.text, card.mentions); $("text").hidden = card.text === ""; $("edit").hidden = !card.editable; }
+    chars(); gate();
+  }
+  function later() { if (!edit) return; clearTimeout(edit.timer); edit.timer = edit.composing ? 0 : setTimeout(() => { if (edit) edit.timer = 0; save(); }, SAVE_MS); }
+  ed.addEventListener("input", () => { if (!edit) return; edit.dirty = true; edit.failed = false; sizeEditor(); chars(); gate(); later(); });
+  ed.addEventListener("compositionstart", () => { if (edit) { edit.composing = true; clearTimeout(edit.timer); edit.timer = 0; } });
+  ed.addEventListener("compositionend", () => { if (edit) { edit.composing = false; edit.dirty = true; later(); } });
+  ed.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); return; } // never sends
+    if (e.key === "Escape" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); escape(); }
+  });
+  // leaving the field keeps what was typed and shows the text again
+  ed.addEventListener("blur", () => {
+    const e = edit;
+    if (!e || pressing) return;
+    save().then((r) => { if (edit === e && document.activeElement !== ed && r.ok && !e.dirty) closeEditor(); });
+  });
+  // A press that starts on a button while the field is open: keeping the text can move the buttons before the finger or
+  // the mouse key comes up, and the press would be lost. The button keeps the pointer; moved well away, it is no press.
+  let held = null;
+  for (const b of [ui.send, ui.notnow, $("sendlater")]) {
+    b.addEventListener("pointerdown", (e) => {
+      held = null;
+      if (!edit && !saving || e.button !== 0) return;
+      try { b.setPointerCapture(e.pointerId); held = { x: e.clientX, y: e.clientY, away: false }; } catch (err) { held = null; }
+    });
+    b.addEventListener("pointerup", (e) => { if (held) held.away = Math.hypot(e.clientX - held.x, e.clientY - held.y) > 24; });
+    b.addEventListener("click", (e) => { const h = held; held = null; if (h && h.away && e.detail > 0) { e.preventDefault(); e.stopImmediatePropagation(); } });
+  }
+  $("edit").addEventListener("click", openEditor);
+  $("text").addEventListener("click", () => { if (!String(getSelection ? getSelection() : "")) openEditor(); });
+  // One change at a time, in order: each answer brings the revision the next one names.
+  let chain = Promise.resolve({ ok: true });
+  function save() {
+    if (edit) { clearTimeout(edit.timer); edit.timer = 0; }
+    chain = chain.then(() => keep(edit && edit.dirty ? { text: ed.value } : null));
+    return chain;
+  }
+  async function keep(args) {
+    if (!card) return { ok: false };
+    if (!args) return { ok: !(edit && edit.failed) };
+    const e = edit, base = card;
+    if (e && "text" in args) e.dirty = false;
+    let r = null;
+    saving++;
+    try { r = await request("tools/call", { name: "halyard_card_edit", arguments: Object.assign({ draft_id: base.id, hash: base.hash, token: base.token }, args) }); }
+    catch (err) { r = null; }
+    finally { saving--; }
+    if (state === "done" || state === "busy") return { ok: false, ended: true };
+    const sc = (r && r.structuredContent) || {}, out = sc.outcome, nc = r && r._meta && r._meta["halyard/card"];
+    if (!r || out === "no_answer") { if (e) { e.failed = true; e.dirty = true; } editNote(T.edit_failed, true); return { ok: false }; }
+    if ((out === "edited" || out === "unchanged") && (out === "unchanged" || (nc && typeof nc === "object"))) {
+      if (out === "edited") { if (e) e.kept = true; show(nc, { own: true }); if (sc.notice === true) noticeAt = Date.now(); }
+      if (e) e.failed = false;
+      if (!e || !e.dirty) editNote("");
+      return { ok: true, notice: sc.notice === true };
+    }
+    if (out === "changed_elsewhere" && nc && typeof nc === "object") {
+      // another view's change was kept first: it is shown, and what was typed here stays in the field, not kept
+      const typed = e ? ed.value : null;
+      show(nc, { followed: true });
+      if (edit && typed !== null) { edit.start = card.id; edit.kept = false; edit.dirty = edit.failed = false; ed.value = typed; chars(); }
+      editNote(T.edit_conflict, true);
+      return { ok: false };
+    }
+    if (e) e.failed = true;
+    let msg = "";
+    switch (out) {
+      case "refused_char": msg = fill(T["e.refused_char"], { char: typeof sc.char === "string" ? sc.char : "" }); break;
+      case "too_long": msg = T["e.too_long"]; break;
+      case "empty": msg = T["e.empty"]; break;
+      case "secret": msg = T["e.secret"]; break;
+      case "no_earlier": msg = T["e.no_earlier"]; break;
+    }
+    if (msg) { editNote(msg, true); return { ok: false }; }
+    // the draft ended meanwhile (sent, set aside or expired elsewhere), or this card is no longer valid for it
+    closeEditor();
+    if (typeof sc.state === "string" && sc.state && sc.state !== "waiting") { endState(sc); return { ok: false, ended: true }; }
+    editNote(T["st." + out] || T.unknown_answer, true);
+    return { ok: false };
+  }
+  // Escape: back to the text from before this edit (if something was kept since), and the text shows again
+  async function escape() {
+    const e = edit;
+    if (!e) return;
+    clearTimeout(e.timer); e.timer = 0; e.dirty = false; e.failed = false;
+    await chain;
+    if (e.kept && card && card.id !== e.start) { chain = chain.then(() => keep({ restore: e.start })); await chain; }
+    if (edit === e) closeEditor();
+    editNote("");
+  }
+  // Undo: back to the AI's text
+  $("undo").addEventListener("click", async () => {
+    if (!card || state !== "ready" || pressing) return;
+    if (edit) { clearTimeout(edit.timer); edit.timer = 0; edit.dirty = false; edit.failed = false; }
+    await chain;
+    chain = chain.then(() => keep({ restore: "ai" }));
+    if ((await chain).ok) { closeEditor(); editNote(""); }
+  });
+  // A change made in Halyard's window (or another card) is shown here before a press can send the old text: the card asks
+  // now and then while it waits, and when the pointer or the focus comes to it.
+  let asked = 0;
+  async function recheck() {
+    if (!card || state !== "ready" || pressing || saving || Date.now() - asked < 1000 || document.visibilityState === "hidden") return;
+    asked = Date.now();
+    const base = card;
+    let r;
+    try { r = await request("tools/call", { name: "halyard_card_state", arguments: { draft_id: base.id, hash: base.hash, token: base.token } }, 10000); } catch (err) { return; }
+    if (card !== base || state !== "ready" || pressing || saving) return;
+    const sc = (r && r.structuredContent) || {}, nc = r && r._meta && r._meta["halyard/card"];
+    if (nc && typeof nc === "object" && typeof nc.draft_id === "string" && nc.draft_id !== base.id) {
+      const typed = edit ? ed.value : null, dirty = !!(edit && edit.dirty);
+      show(nc, { followed: true });
+      if (edit && typed !== null) {
+        edit.start = card.id; edit.kept = false; edit.failed = false; edit.dirty = false; ed.value = typed; chars();
+        if (dirty) editNote(T.edit_conflict, true); else { closeEditor(); }
+      }
+      return;
+    }
+    if (typeof sc.state === "string" && sc.state !== "waiting") { closeEditor(); endState(sc, "", r._meta && r._meta["halyard/card-went"]); }
+  }
+  setInterval(recheck, 5000);
+  $("card").addEventListener("pointerenter", recheck);
+  $("card").addEventListener("focusin", (e) => { if (e.target !== ed) recheck(); });
+
+  // A card from choose_file: the recipient and text as the AI gave them (no draft yet, so nothing Halyard checked), and
+  // "Choose file". Its press opens the system's file window in halyard-mcp, which makes the draft from the chosen file;
+  // the card then shows that draft like any other, with Not now and Send.
+  function chooseMode(ch) {
+    if (typeof ch.pick_id !== "string" || !ch.pick_id) { say(T.no_draft, "hot"); buttons(false); state = "stale"; return; }
+    pick = { id: ch.pick_id };
+    render($("toname"), typeof ch.to === "string" ? ch.to : ""); $("tonum").textContent = ""; $("own").hidden = $("kind").hidden = true;
+    const text = typeof ch.text === "string" ? ch.text : "";
+    render($("text"), text); $("text").hidden = text === "";
+    $("to").hidden = $("choosenote").hidden = false;
+    ui.notnow.hidden = ui.send.hidden = true; $("choose").hidden = false; $("choose").disabled = false;
+    state = "choose"; say("");
+  }
+  async function pickFile() {
+    if (state !== "choose" || !pick) return;
+    state = "picking"; $("choose").disabled = true; busy("choose"); say(T.choosing);
+    let start = true, misses = 0;
+    const end = Date.now() + 12 * 60 * 1000; // the window closes itself after 10 minutes
+    while (Date.now() < end) {
+      let r;
+      try { r = await request("tools/call", { name: "halyard_card_choose", arguments: { pick_id: pick.id, start } }, 30000); misses = 0; }
+      catch (e) { if (++misses >= 3) break; continue; }
+      start = false; // asked once; from now on only how it ended
+      const c = r && r._meta && r._meta["halyard/card"];
+      if (c && typeof c === "object" && !c.choose) {
+        state = "wait"; pick = null; busy(""); show(c);
+        if (card) request("ui/update-model-context", { content: [{ type: "text", text: fill(T["model.picked"], { id: card.id }) }] }, 5000).catch(() => {});
+        return;
+      }
+      const sc = (r && r.structuredContent) || {};
+      if (sc.outcome === "open") continue;
+      if (sc.outcome === "gone") { state = "stale"; busy(""); say(T.choose_gone, "hot"); return; }
+      state = "choose"; $("choose").disabled = false; busy("");
+      if (sc.outcome === "cancelled") say(T.choose_cancelled);
+      else if (sc.outcome === "busy") say(T.choose_busy, "hot");
+      else say(typeof sc.detail === "string" && sc.detail ? sc.detail : (r && r.content && r.content[0] && r.content[0].text) || T.unknown_answer, "hot");
+      return;
+    }
+    state = "choose"; $("choose").disabled = false; busy(""); say(T.no_answer, "hot");
+  }
+  $("choose").addEventListener("click", pickFile);
+
+  // The arm delay runs only while the card is on screen with a size (a host may show it hidden or at zero height
+  // first) and belongs to the draft it started for: a second draft shown meanwhile starts it again.
+  const onScreen = () => document.visibilityState !== "hidden" && innerHeight > 0 && innerWidth > 0;
+  function arm() {
+    if (armed || !card) return;
+    if (!onScreen()) { clearTimeout(armTimer); armTimer = 0; return; }
+    if (armTimer) return;
+    const d = card;
+    armTimer = setTimeout(() => {
+      armTimer = 0;
+      if (card !== d || !onScreen()) { arm(); return; }
+      armed = true; if (state === "ready") buttons(true);
+    }, ARM_MS);
+  }
+  addEventListener("resize", arm);
+  document.addEventListener("visibilitychange", arm);
+
+  function tick() {
+    if (!card || !isFinite(card.expires)) { ui.clock.textContent = ""; return; }
+    const left = Math.max(0, Math.round((card.expires - Date.now()) / 1000));
+    const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = String(left % 60).padStart(2, "0");
+    ui.clock.textContent = left > 0 ? fill(T.expires_in, { time: h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + s : m + ":" + s }) : T.expired_clock;
+    ui.clock.className = "clock" + (left <= 30 ? " hot" : "");
+    if (left === 0 && (state === "ready" || state === "check" || state === "pick" && pickFor === "set")) {
+      if (state === "pick") { clearTimeout(pickArm); pickArm = 0; pickAt = 0; pickFor = ""; $("picker").hidden = true; $("card").classList.remove("picking"); $("row").hidden = false; }
+      state = "stale"; buttons(false); $("notyet").hidden = true; say(T.expired_card, "hot"); mark("late", true); $("card").classList.add("ended"); clearInterval(timer);
+    }
+  }
+
+  async function press(send) {
+    if (state !== "ready" || pressing) return; // one press; a second click does nothing
+    if (edit || saving) {
+      // the last typing is kept first and shown; a refused or failed keeping never sends the old text
+      pressing = true; buttons(false);
+      // Not now: nothing is kept, but a keeping under way ends first, so that the newest revision is set aside
+      if (!send && edit) { clearTimeout(edit.timer); edit.timer = 0; edit.dirty = false; }
+      const r = send ? await save() : (await chain, { ok: true });
+      pressing = false;
+      if (state !== "ready") return;
+      if (!r.ok) { buttons(true); return; }
+      closeEditor();
+    }
+    // a change that brought something new to see (a tag dropped, a box) just before: shown, and Send needs another press
+    if (send && Date.now() - noticeAt < NOTICE_MS) { noticeAt = 0; editNote(T.edit_check, true); buttons(true); return; }
+    if (send && !(readAll && armed && !windowOnly)) { buttons(true); return; }
+    state = "busy"; buttons(false); busy(send ? "send" : "notnow"); clearInterval(timer);
+    say(send ? T.sending : T.setting_aside); editNote("");
+    let r;
+    const args = { draft_id: card.id, hash: card.hash, token: card.token };
+    if (send) args.shown = { recipient: card.to, name: card.toName, text: card.text, file_sha256: card.fileSHA,
+      mentions: card.mentions.map((m) => m.jid), mention_all: card.mentionAll };
+    try {
+      r = await request("tools/call", { name: send ? "halyard_card_send" : "halyard_card_dismiss", arguments: args });
+    } catch (e) {
+      r = null;
+    }
+    const sc = (r && r.structuredContent) || {};
+    const out = sc.outcome;
+    if (!r || out === "no_answer") {
+      // No answer: Halyard may be gone. The daemon takes the draft out at the first press it accepts, so a retry cannot send twice.
+      state = "ready"; busy(""); buttons(true); tick(); timer = setInterval(tick, 1000);
+      say(T.no_answer, "hot");
+      return;
+    }
+    let w;
+    if (out === "sent") w = [T["st.sent"], "ok"];
+    else if (out === "declined") w = [T["st.declined"], ""];
+    else if (out === "not_sent") w = [T["st.not_sent"] + (sc.detail ? " " + sc.detail : ""), "hot"];
+    else if (out === "unknown") w = [T["st.unknown"], "hot"];
+    else if ((out === "used" || out === "declined_before") && typeof sc.state === "string") w = stateText(sc.state, sc.place);
+    else if (out === "scheduled" || ["scheduled", "with_whatsapp", "handing"].includes(sc.state)) w = [T["st.scheduled"], "sched"]; // scheduled with Send later elsewhere meanwhile
+    else if (out === "edited" && await follow()) return; // changed in another view since it was shown: shown here now, press again
+    else if (typeof out === "string" && T["st." + out]) w = [T["st." + out], "hot"];
+    else w = [(r && r.content && r.content[0] && r.content[0].text) || T.unknown_answer, "hot"];
+    finish(w[0], w[1], w[2], out === "sent" || out === "declined");
+    // Tell the model what the person did (no value, no text). Hosts may ignore this.
+    const said = out === "sent" ? T["model.sent"] : out === "declined" ? T["model.declined"] : T["model.not_sent"];
+    request("ui/update-model-context", { content: [{ type: "text", text: fill(said, { id: card.id, why: String(out || "") }) }] }, 5000).catch(() => {});
+  }
+  // A press refused because the person changed the draft in another view: the card shows the newest revision (Halyard
+  // opens it for this card when the old hash and this card's value prove what it showed), and Send needs another press.
+  async function follow() {
+    const base = card;
+    let r;
+    try { r = await request("tools/call", { name: "halyard_card_state", arguments: { draft_id: base.id, hash: base.hash, token: base.token } }, 10000); } catch (err) { return false; }
+    const nc = r && r._meta && r._meta["halyard/card"];
+    if (!nc || typeof nc !== "object" || typeof nc.draft_id !== "string" || nc.draft_id === base.id) return false;
+    state = "ready"; busy(""); show(nc, { followed: true });
+    return true;
+  }
+  // ---- Send later (halyard_card_later). The picker reads the day and the time in the computer's time zone: the daemon
+  // says which moment that is, also for a time the clock jumps over (moved forward, and said) or one that happens twice
+  // (the person picks one). Its button is the press, armed ARM_MS after the moment is shown, as Send is; it stores this
+  // exact draft for that moment and sends nothing now. Its answer brings, in _meta only, the value with which this card
+  // can cancel it, give it a new time or send it now; a card the chat app reloaded has lost it and says that Halyard's
+  // window has the list. The AI's suggested moment only fills the picker and is named as a suggestion.
+  // The way: Halyard chooses whether WhatsApp sends it by itself at that moment (the computer can be off) or Halyard's
+  // clock does (the computer must be on); the picker shows the way of the moment before the press (pickWay), the press
+  // names it, and Halyard presses only when its prepared action has that way (else "way_changed": shown, press again).
+  let sched = null, pickFor = "", pickBack = "", pickAt = 0, pickWords = "", pickWay = "", pickAsked = 0, pickArm = 0, pickSoon = 0, schedArm = 0;
+  const wayOf = (w) => (w === "whatsapp" ? "whatsapp" : "clock");
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const ymd = (d) => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  const noon = (date) => { const p = String(date).split("-").map(Number); return Date.UTC(p[0], p[1] - 1, p[2], 12); };
+  function utcFmt(o) {
+    try { return new Intl.DateTimeFormat(T.lang || "en", Object.assign({ numberingSystem: "latn", timeZone: "UTC" }, o)); }
+    catch (e) { return new Intl.DateTimeFormat("en", Object.assign({ timeZone: "UTC" }, o)); }
+  }
+  // a moment as the computer's time zone shows it (the daemon's reading): weekday, date, time, zone and offset
+  function whenOf(l) {
+    if (!l || typeof l !== "object" || !/^\d{4}-\d{2}-\d{2}$/.test(String(l.date)) || !/^\d{2}:\d{2}$/.test(String(l.time))) return "";
+    const zone = (typeof l.zone === "string" && /^[A-Za-z]{2,5}$/.test(l.zone) ? l.zone + ", " : "") + "UTC" + (/^[+-]\d{2}:\d{2}$/.test(String(l.offset)) ? l.offset : "");
+    return fill(T.later_when, { day: utcFmt({ weekday: "long" }).format(noon(l.date)), date: utcFmt({ day: "numeric", month: "long", year: "numeric" }).format(noon(l.date)), time: l.time, zone });
+  }
+  const shownNow = () => ({ recipient: card.to, name: card.toName, text: card.text, file_sha256: card.fileSHA, mentions: card.mentions.map((m) => m.jid), mention_all: card.mentionAll });
+  const tellModel = (text) => request("ui/update-model-context", { content: [{ type: "text", text }] }, 5000).catch(() => {});
+  function laterWhy(sc) {
+    if (sc.outcome === "kept") {
+      // WhatsApp still holds it: it still goes out
+      switch (sc.detail) {
+        case "kept_offline": return T["le.kept_offline"];
+        case "kept_refused": return T["le.kept_refused"];
+        case "kept_account": return T["le.kept_account"];
+      }
+      return T["le.kept"];
+    }
+    switch (sc.outcome) {
+      case "bad_time": return T["le.bad_time"];
+      case "too_close": return T["le.too_close"];
+      case "time_changed": return T["le.time_changed"];
+      case "schedule_full": return T["le.schedule_full"];
+      case "schedule_gone": return T["le.schedule_gone"];
+      case "sending": return T["le.sending"];
+      case "sent_already": return T["le.sent_already"];
+      case "not_this_view": return T["le.not_this_view"];
+      case "made_again": return T["le.made_again"];
+      case "no_answer": return T.no_answer;
+      // a message WhatsApp holds (Change time, Send now), or a moment now too close for WhatsApp
+      case "native_too_close": return T["le.native_too_close"];
+      case "handing": return T["le.handing"];
+      case "kept_offline": return T["le.kept_offline"];
+      case "kept_refused": return T["le.kept_refused"];
+      case "kept_account": return T["le.kept_account"];
+      case "not_known": return T["le.not_known"];
+      case "send_now_held": return T["le.send_now_held"];
+      case "change_taken_back": return T["le.change_taken_back"];
+      case "way_changed": return T["le.way_changed"];
+    }
+    if (typeof sc.outcome === "string" && T["st." + sc.outcome]) return T["st." + sc.outcome];
+    return (typeof sc.detail === "string" && sc.detail) || T.unknown_answer;
+  }
+  const inRange = (sec) => sec * 1000 >= Date.now() + 2 * 60000 && sec * 1000 <= Date.now() + 14 * 86400000;
+  function pickNote(msg) { const n = $("pnote"); n.textContent = msg || ""; n.hidden = !msg; }
+  // the way of the moment to press, in words, under it (none while no moment can be pressed)
+  function showWay() { $("pon").textContent = pickWay === "whatsapp" ? T.later_on_whatsapp : T.later_on; $("ponrow").hidden = !pickAt; }
+  // the moment to press: the picker's button comes on ARM_MS after it is shown on screen
+  function pickReady(at, words, way) {
+    pickAt = at || 0; pickWords = words || ""; pickWay = pickAt ? wayOf(way) : ""; clearTimeout(pickArm); pickArm = 0; $("pyes").disabled = true;
+    showWay();
+    if (!pickAt) return;
+    const go = () => {
+      if (!onScreen()) { pickArm = setTimeout(go, 250); return; }
+      pickArm = setTimeout(() => { pickArm = 0; if (state === "pick" && pickAt === at && onScreen()) $("pyes").disabled = false; else if (state === "pick" && pickAt === at) go(); }, ARM_MS);
+    };
+    go();
+  }
+  function pickChoose(c, words) {
+    const good = inRange(Number(c.at));
+    pickNote(good ? "" : T.later_range);
+    pickReady(good ? Number(c.at) : 0, words, c.way);
+  }
+  async function readPick() {
+    const n = ++pickAsked, day = $("pday").value, time = $("ptime").value, out = $("pwhen");
+    pickReady(0); pickNote("");
+    const line = (text, cls) => { const d = document.createElement("div"); if (cls) d.className = cls; d.textContent = text; return d; };
+    if (!day || !time) { out.replaceChildren(line(T.later_pick)); return; }
+    let r = null;
+    // with the draft or the stored message, so each moment also says its way
+    const which = pickFor === "move" && sched ? { schedule_id: sched.id } : { draft_id: card.id };
+    try { r = await request("tools/call", { name: "halyard_card_later", arguments: Object.assign({ act: "time", date: day, time }, which) }, 10000); } catch (e) { r = null; }
+    if (n !== pickAsked || state !== "pick") return;
+    const sc = (r && r.structuredContent) || {};
+    const ch = Array.isArray(sc.choices) ? sc.choices.filter((c) => c && Number(c.at) > 0 && whenOf(c.local)) : [];
+    if (!r) { out.replaceChildren(line(T.no_answer, "warn")); return; }
+    if (sc.outcome !== "resolved" || !ch.length) { out.replaceChildren(line(T.later_pick, "warn")); return; }
+    if (sc.twice && ch.length > 1) {
+      // the person picks which of the two: nothing is chosen for them
+      const box = document.createElement("div");
+      box.className = "pchoices"; box.setAttribute("role", "radiogroup");
+      ch.forEach((c, i) => {
+        const lab = document.createElement("label"), inp = document.createElement("input"), sp = document.createElement("span");
+        lab.className = "pchoice"; inp.type = "radio"; inp.name = "pc"; inp.id = "pc" + i; lab.htmlFor = inp.id; sp.textContent = whenOf(c.local);
+        inp.addEventListener("change", () => pickChoose(c, whenOf(c.local)));
+        lab.append(inp, sp); box.append(lab);
+      });
+      out.replaceChildren(line(fill(T.later_twice, { time }), "warn"), box);
+      return;
+    }
+    const w = whenOf(ch[0].local);
+    if (sc.gap) out.replaceChildren(line(fill(T.later_gap, { time, when: w }), "warn"));
+    else { const b = document.createElement("b"); b.textContent = w; out.replaceChildren(b); }
+    pickChoose(ch[0], w);
+  }
+  const soonPick = () => { clearTimeout(pickSoon); pickSoon = setTimeout(readPick, 250); };
+  for (const id of ["pday", "ptime"]) { $(id).addEventListener("change", soonPick); $(id).addEventListener("input", soonPick); }
+  function openPicker(mode) {
+    if (mode === "set" && (state !== "ready" || pressing || !readAll || !armed || windowOnly || !card || !card.token)) return;
+    if (mode === "move" && (state !== "scheduled" || !sched)) return;
+    pickBack = state; pickFor = mode; state = "pick";
+    let day = "", time = "", sugg = false;
+    const s = card.suggest;
+    if (mode === "set" && s && inRange(s.at)) { day = s.local.date; time = s.local.time; sugg = true; }
+    else {
+      const d = new Date(Date.now() + 60 * 60000);
+      d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0);
+      day = ymd(d); time = pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+    }
+    $("pday").min = ymd(new Date()); $("pday").max = ymd(new Date(Date.now() + 14 * 86400000));
+    $("pday").value = day; $("ptime").value = time;
+    $("psugg").hidden = !sugg;
+    $("ptitle").textContent = mode === "move" ? T.later_move_title : T.later_title;
+    $("plead").hidden = mode === "move";
+    $("pyes").textContent = mode === "move" ? T.later_move_yes : T.later_yes;
+    $("pwhen").textContent = ""; pickNote("");
+    $("row").hidden = $("srow").hidden = true; snote("");
+    $("picker").hidden = false; $("card").classList.add("picking");
+    $("pback").focus();
+    readPick();
+  }
+  function closePicker() {
+    if (state !== "pick") return;
+    clearTimeout(pickArm); pickArm = 0; pickAt = 0; pickAsked++;
+    $("picker").hidden = true; $("card").classList.remove("picking");
+    state = pickBack; pickFor = "";
+    if (state === "scheduled") { $("srow").hidden = false; armSched(); $("smove").focus(); }
+    else { $("row").hidden = false; buttons(state === "ready"); $("sendlater").focus(); }
+  }
+  async function laterOpen() {
+    if (state !== "ready" || pressing) return;
+    if (edit || saving) {
+      // the last typing is kept first and shown, as for Send
+      pressing = true; buttons(false);
+      const r = await save();
+      pressing = false;
+      if (state !== "ready") return;
+      if (!r.ok) { buttons(true); return; }
+      closeEditor();
+    }
+    if (Date.now() - noticeAt < NOTICE_MS) { noticeAt = 0; editNote(T.edit_check, true); buttons(true); return; }
+    if (!(readAll && armed && !windowOnly)) { buttons(true); return; }
+    openPicker("set");
+  }
+  // the press on the picker's button: Send later on this draft, or a new time for the message this card stored
+  async function laterPress() {
+    if (state !== "pick" || !pickAt || $("pyes").disabled) return;
+    const at = pickAt, mode = pickFor, base = card;
+    $("pyes").disabled = $("pback").disabled = true; $("pyes").classList.add("busy"); $("card").classList.add("busy");
+    const n = $("pnote"); n.className = "note"; pickNote(T.scheduling);
+    const way = pickWay, words = pickWords;
+    const args = mode === "move" ? { act: "move", schedule_id: sched.id, hash: sched.hash, token: sched.token, at, way, shown: shownNow() }
+      : { act: "set", draft_id: card.id, hash: card.hash, token: card.token, at, way, shown: shownNow() };
+    let r = null;
+    try { r = await request("tools/call", { name: "halyard_card_later", arguments: args }); } catch (e) { r = null; }
+    $("pyes").classList.remove("busy"); $("card").classList.remove("busy"); $("pback").disabled = false; n.className = "warn";
+    if (state !== "pick" || card !== base) return;
+    const sc = (r && r.structuredContent) || {}, meta = r && r._meta && r._meta["halyard/card"], proof = meta && meta.schedule;
+    if (sc.outcome === "scheduled" && proof && typeof proof.id === "string" && typeof proof.token === "string" && proof.token && typeof proof.hash === "string") {
+      sched = { id: proof.id, hash: proof.hash, token: proof.token, at: Number(proof.at), local: proof.local, way: wayOf(proof.way) };
+      clearTimeout(pickArm); pickArm = 0; pickAt = 0; pickFor = "";
+      $("picker").hidden = true; $("card").classList.remove("picking");
+      scheduled();
+      tellModel(fill(mode === "move" ? T["model.sched_moved"] : sched.way === "whatsapp" ? T["model.scheduled_whatsapp"] : T["model.scheduled"], { id: card.id, when: whenOf(sched.local) }));
+      return;
+    }
+    if (sc.outcome === "way_changed" && Number(sc.at) === at) {
+      // Halyard now takes another way than the picker showed: nothing was pressed; the new way is shown, press again
+      pickReady(at, words, sc.way); pickNote(T["le.way_changed"]);
+      return;
+    }
+    if ((sc.outcome === "not_sent" || sc.outcome === "unknown") && sc.way === "whatsapp") {
+      // stored, but WhatsApp did not take it, or it is not known whether it did: Halyard's window has it under Scheduled
+      clearTimeout(pickArm); pickArm = 0; pickAt = 0; pickFor = "";
+      const why = sc.outcome === "unknown" ? T.sched_handover_unknown : notTaken(sc.detail) || T.sched_wa_refused;
+      finish(why, "hot");
+      tellModel(sc.outcome === "unknown" ? fill(T["model.sched_unknown"], { id: card.id, when: whenOf(sc.local) }) : fill(T["model.sched_not_taken"], { id: card.id, why: String(sc.detail || "") }));
+      return;
+    }
+    if (mode === "move" && ["kept_offline", "kept_refused", "kept_account", "not_known", "handing", "send_now_held"].includes(sc.outcome)) {
+      // WhatsApp still holds it at its time: nothing changed, and the line under the message says so (send_now_held:
+      // refused while taking back is not proven, so that it cannot arrive twice)
+      closePicker(); snote(laterWhy(sc), "warn");
+      return;
+    }
+    if (mode === "set" && sc.outcome === "edited") {
+      // changed in another view since it was shown: shown here now, and the person presses again
+      $("picker").hidden = true; $("card").classList.remove("picking"); $("row").hidden = false; state = "ready"; pickFor = "";
+      if (await follow()) return;
+    }
+    if (mode === "set" && typeof sc.state === "string" && sc.state && sc.state !== "waiting") { endState(sc); return; }
+    await readPick();
+    if (state === "pick") pickNote(laterWhy(sc));
+  }
+  $("sendlater").addEventListener("click", laterOpen);
+  $("pyes").addEventListener("click", laterPress);
+  $("pback").addEventListener("click", closePicker);
+  $("picker").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closePicker(); } });
+
+  // Stored for later by this card: the message stays shown, the line says when (with the fixed sentence), and Cancel,
+  // Change time and Send now act on it for as long as the card is open, armed ARM_MS after they appear.
+  const SBTN = ["scancel", "smove", "snow"];
+  function armSched() {
+    for (const id of SBTN) $(id).disabled = true;
+    clearTimeout(schedArm);
+    schedArm = setTimeout(() => { if (state === "scheduled" && sched) for (const id of SBTN) $(id).disabled = false; }, ARM_MS);
+  }
+  function schedLine() {
+    const wa = sched.way === "whatsapp";
+    ui.status.textContent = fill(T.sched_at, { when: whenOf(sched.local) }); ui.status.className = "status";
+    $("otitle").textContent = wa ? T.sched_title_whatsapp : T.sched_title; $("otitle").hidden = false;
+    $("son").textContent = wa ? T.sched_on_whatsapp : T.later_on; $("son").hidden = false;
+  }
+  function scheduled() {
+    state = "scheduled"; clearInterval(timer); busy(""); buttons(false); closeEditor(); editNote("");
+    $("card").classList.add("sched"); $("row").hidden = true; ui.clock.textContent = "";
+    schedLine(); mark("sched", true);
+    $("srow").hidden = false; snote(""); armSched();
+  }
+  // while it waits, the card follows what happens to it elsewhere: sent, missed, cancelled or moved in the window
+  async function schedCheck() {
+    if (state !== "scheduled" || !sched || document.visibilityState === "hidden") return;
+    const mine = sched;
+    let r;
+    try { r = await request("tools/call", { name: "halyard_card_state", arguments: { draft_id: card.id } }, 10000); } catch (e) { return; }
+    if (state !== "scheduled" || sched !== mine) return;
+    const sc = (r && r.structuredContent) || {};
+    if (typeof sc.state !== "string" || !sc.state) return;
+    if (["scheduled", "with_whatsapp", "handing"].includes(sc.state) && sc.schedule === mine.id) {
+      if (sc.local && whenOf(sc.local) && whenOf(sc.local) !== whenOf(mine.local)) { mine.local = sc.local; schedLine(); } // the computer's zone changed
+      // WhatsApp holds it, and Halyard is taking it back or can no longer: said under it (it still goes out)
+      const n = $("snote"), was = n.dataset.reason || "", now = reasonNote(sc);
+      if (now !== was && (now || n.textContent === was)) { snote(now, "warn"); n.dataset.reason = now; }
+      return;
+    }
+    if (sc.state === "sending" && sc.schedule === mine.id) { for (const id of SBTN) $(id).disabled = true; snote(T.sched_sending); return; }
+    endState(sc, sc.state === "scheduled" || sc.state === "with_whatsapp" ? T.sched_changed : "");
+  }
+  setInterval(schedCheck, 5000);
+  async function schedAct(act) {
+    if (state !== "scheduled" || !sched) return;
+    const b = act === "cancel" ? $("scancel") : $("snow"), mine = sched;
+    for (const id of SBTN) $(id).disabled = true;
+    b.classList.add("busy"); $("card").classList.add("busy");
+    snote(act === "cancel" ? T.cancelling : T.sending);
+    const args = { act, schedule_id: mine.id, hash: mine.hash, token: mine.token };
+    if (act === "now") args.shown = shownNow();
+    let r = null;
+    try { r = await request("tools/call", { name: "halyard_card_later", arguments: args }); } catch (e) { r = null; }
+    b.classList.remove("busy"); $("card").classList.remove("busy");
+    if (state !== "scheduled" || sched !== mine) return;
+    const sc = (r && r.structuredContent) || {}, out = sc.outcome;
+    if (!r || out === "no_answer") { snote(T.no_answer, "warn"); armSched(); return; }
+    if (act === "cancel") {
+      if (out === "cancelled") {
+        // one WhatsApp held: it was asked to take it back and accepted the request (not yet proven to keep it back)
+        const wa = sc.detail === "take_back_accepted";
+        finish(wa ? T.sched_cancelled_wa : T.sched_cancelled, "", "", true);
+        tellModel(fill(wa ? T["model.sched_cancelled_wa"] : T["model.sched_cancelled"], { id: card.id })); return;
+      }
+      if (out === "sending") { snote(T["le.sending"], "warn"); return; } // the line follows the send: sent, or not known
+      if (out === "sent" || out === "sent_already") { finish(T.sched_sent, "ok"); return; }
+      if (out === "gone" || out === "schedule_gone") { await schedCheck(); if (state === "scheduled") { snote(laterWhy(sc), "warn"); armSched(); } return; }
+      snote(laterWhy(sc), "warn"); armSched(); return;
+    }
+    if (out === "sent") { finish(T["st.sent"], "ok", "", true); tellModel(fill(T["model.sent"], { id: card.id })); return; }
+    if (out === "not_sent") { finish(T["st.not_sent"] + (sc.detail ? " " + sc.detail : ""), "hot"); tellModel(fill(T["model.not_sent"], { id: card.id, why: "not_sent" })); return; }
+    if (out === "unknown") { finish(T["st.unknown"], "hot"); tellModel(fill(T["model.not_sent"], { id: card.id, why: "unknown" })); return; }
+    if (sc.state === "waiting" && typeof sc.draft === "string" && sc.draft) {
+      // the schedule ended and the message waits as a draft in the window, where it can still be sent
+      finish(laterWhy(sc) + " " + T.now_window, "hot"); tellModel(fill(T["model.not_sent"], { id: card.id, why: String(out || "") })); return;
+    }
+    snote(laterWhy(sc), "warn"); armSched();
+  }
+  $("scancel").addEventListener("click", () => schedAct("cancel"));
+  $("snow").addEventListener("click", () => schedAct("now"));
+  $("smove").addEventListener("click", () => openPicker("move"));
+
+  ui.send.addEventListener("click", () => press(true));
+  ui.notnow.addEventListener("click", () => press(false));
+
+  new ResizeObserver(gate).observe($("text"));
+  HyCard.start("halyard-draft-card", {
+    result(r) {
+      const c = r._meta && r._meta["halyard/card"];
+      if (c && typeof c === "object") texts(c.texts);
+      // the AI named a chat it may not read: no draft; the person may choose readable chats here (chats.js). The name
+      // only fills the search box.
+      if (c && c.chats && typeof c.chats === "object") {
+        const CT = (c.chats_texts && typeof c.chats_texts === "object") ? c.chats_texts : {};
+        state = "stale"; $("card").hidden = true;
+        hyChooser({ request: HyCard.request, fill: HyCard.fill, texts: Object.assign({}, CT, { title: CT.draft_lead || CT.title, done: CT.draft_done || CT.done, done_one: CT.draft_done || CT.done_one }),
+          suggest: typeof c.chats.suggest === "string" ? c.chats.suggest : "" }).start(document.body);
+        return;
+      }
+      if (r.isError) { say((r.content && r.content[0] && r.content[0].text) || T.refused, "hot"); state = "stale"; buttons(false); return; }
+      show(c);
+    },
+    cancelled() { if (state === "wait") say(T.cancelled, "hot"); },
+    resize: arm,
+    notStarted() { say(T.not_started, "hot"); },
+  });
+})();
+</script>
+</body>
+</html>

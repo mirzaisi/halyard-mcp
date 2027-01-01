@@ -1,0 +1,6 @@
+package evil
+
+import wm "go.mau.fi/whatsmeow"
+
+// a method expression through an import alias
+var send = (*wm.Client).SendMessage

@@ -1,0 +1,139 @@
+/* What every Halyard card in the chat shares (the Send card, draft-card.html, and the setup card, setup-card.html):
+   Halyard's look (app/ui/halyard.css, "Bright harbour"): its colour tokens, pills, harbour-blue accent, Lucide icons
+   (app/ui/core.js) and motion (quick 140 ms, move 220 ms, one easing; only opacity and transform move). The dark theme
+   uses the window's neutral greys for every surface; blue only on what can be pressed and on the outgoing message.
+   A card keeps its own layout, because it lives inside other apps' chats. halyard-mcp puts this file into each page
+   where the page says so (internal/card, Page and SetupPage): one source, no build step. */
+:root {
+  --ground: #f4f7fc; --card: #ffffff; --sunk: #eaf0f9; --hover: #eef3fb; --line: #dce4f0;
+  --text: #0f1b2d; --text-2: #4a5870; --edge: #7b8aa3;
+  --signal: #b8282c; --signal-soft: #fde8e8; --ok: #1f7a4a; --ok-soft: #e2f4ea;
+  --accent: #1747a6; --accent-hover: #12398a; --accent-press: #0f2f73; --on-accent: #ffffff; --accent-text: #1a4fb8; --focus: #2367d1;
+  --out: #e3eeff; --out-line: #c6d7f3; /* the outgoing message: Halyard's sky, never a messenger's colour */
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Noto Sans", "Noto Sans Arabic", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+  --r-control: 22px; --r-card: 16px; --r-bubble: 18px; --r-box: 12px; --control: 42px; --gap: 14px;
+  --quick: 140ms; --move: 220ms; --ease: cubic-bezier(.2, .8, .3, 1);
+  color-scheme: light;
+}
+/* dark: the window's neutral greys (app/ui/halyard.css .studio[data-theme="dark"]), value for value */
+:root[data-theme="dark"] {
+  --ground: #0c0d0f; --card: #16181b; --sunk: #202327; --hover: #1d1f23; --line: #2b2e33;
+  --text: #f1f2f4; --text-2: #abafb7; --edge: #767b84;
+  --signal: #ff8e8b; --signal-soft: #38191c; --ok: #6fd39c; --ok-soft: #14291d;
+  --accent: #1f55c0; --accent-hover: #2a63d2; --accent-press: #1a49a6; --on-accent: #ffffff; --accent-text: #8dbbff; --focus: #5b9bff;
+  --out: #1a2a47; --out-line: #2b4472; /* the outgoing message stays blue */
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; }
+body { font: 15px/22px var(--font); color: var(--text); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+svg.ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[hidden] { display: none !important; }
+
+/* the card: comes in once, softly */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 14px 18px 16px; display: grid; gap: var(--gap);
+  animation: rise var(--move) var(--ease) both; }
+
+/* head: the sail, what this is, a quiet chip at the end */
+.head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.head .sail { width: 22px; height: 22px; flex: none; }
+.head .t { flex: 1; min-width: 0; font: 600 13px/18px var(--font); color: var(--text-2); }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--sunk); color: var(--text-2);
+  font: 500 12px/16px var(--font); white-space: nowrap; transition: background-color var(--quick), color var(--quick); }
+.chip svg.ic { width: 13px; height: 13px; }
+
+/* buttons: the one thing to do filled harbour blue, the rest outlined */
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; direction: ltr; }
+.btn { font: 600 15px/20px var(--font); min-height: var(--control); min-width: 112px; padding: 10px 22px; border-radius: var(--r-control); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background-color var(--quick), border-color var(--quick), color var(--quick), opacity var(--quick), transform var(--quick) var(--ease); }
+.btn.quiet { background: var(--card); color: var(--text); border: 1px solid var(--edge); }
+.btn.quiet:hover { background: var(--hover); }
+.btn.main { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); }
+.btn.main:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.main:not([disabled]):active { background: var(--accent-press); border-color: var(--accent-press); }
+.btn:not([disabled]):active { transform: scale(.97); }
+.btn[disabled], .btn[disabled]:hover { background: var(--sunk); color: var(--text-2); border: 1px dashed var(--edge); cursor: default; }
+/* busy: the pressed button keeps its look and shows a small turning ring; the other one steps back */
+.btn.busy[disabled] { border-style: solid; cursor: progress; }
+.btn.main.busy[disabled] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn.quiet.busy[disabled] { background: var(--card); color: var(--text); border-color: var(--edge); }
+.btn.busy::before { content: ""; width: 14px; height: 14px; flex: none; border-radius: 50%; border: 2px solid currentColor; border-inline-end-color: transparent; animation: spin 700ms linear infinite; }
+.card.busy .btn:not(.busy) { opacity: .45; border-style: solid; }
+button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* the answer line: a sign beside the words ("ok" done, "no" not done, "hot" did not work, "late" expired) */
+.foot { display: flex; align-items: flex-start; gap: 10px; min-width: 0; font: 13px/19px var(--font); color: var(--text-2); }
+.foot:not(.has) { margin-block-start: calc(-1 * var(--gap)); } /* no gap while there is nothing to say */
+.foot .mark { display: none; flex: none; width: 20px; height: 20px; }
+.foot .mark svg { display: none; width: 100%; height: 100%; }
+.foot[data-mark] .mark { display: block; }
+.foot[data-mark="ok"] .m-ok, .foot[data-mark="no"] .m-no, .foot[data-mark="hot"] .m-hot, .foot[data-mark="late"] .m-late { display: block; }
+.foot[data-mark="ok"] .mark { color: var(--ok); }
+.foot[data-mark="hot"] .mark, .foot[data-mark="late"] .mark { color: var(--signal); }
+.otext { flex: 1; min-width: 0; display: grid; }
+.otitle { font: 600 15px/22px var(--font); color: var(--text); overflow-wrap: anywhere; }
+.status { overflow-wrap: anywhere; }
+.status.hot { color: var(--text); }
+/* something did not work while the card still waits: a calm panel, the buttons stay above */
+.foot[data-mark="hot"] { padding: 10px 14px; border-radius: var(--r-box); background: var(--signal-soft); }
+.at { flex: none; color: var(--text-2); white-space: nowrap; }
+/* finished: one line in the buttons' place */
+:is(.done, .ended) .foot { align-items: center; gap: 12px; min-height: var(--control); padding: 10px 14px; border-radius: var(--r-box); background: var(--sunk); }
+:is(.done, .ended) .foot[data-mark="ok"] { background: var(--ok-soft); }
+:is(.done, .ended) .foot:is([data-mark="hot"], [data-mark="late"]) { background: var(--signal-soft); }
+:is(.done, .ended) .foot .mark { width: 24px; height: 24px; }
+:is(.done, .ended) .status { font: 14px/20px var(--font); color: var(--text); }
+:is(.done, .ended) .status.hot { color: var(--text); font-weight: 500; }
+:is(.done, .ended) .at { font: 13px/20px var(--font); }
+
+/* motion: short, only opacity and transform; the check is drawn once */
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+@keyframes pop { from { opacity: 0; transform: scale(.5); } }
+@keyframes draw { from { stroke-dashoffset: 12; } }
+@keyframes spin { to { transform: rotate(1turn); } }
+.foot.in { animation: rise var(--move) var(--ease) both; }
+.foot.in .mark { animation: pop var(--move) var(--ease) both; }
+.foot .m-ok .tick { stroke-dasharray: 12; }
+.foot.in .m-ok .tick { animation: draw 240ms var(--ease) 100ms both; }
+@media (max-width: 380px) { .card { padding: 12px 14px 14px; } .row .btn { flex: 1 1 0; min-width: 0; padding-inline: 12px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (forced-colors: active) { .btn, button.link { forced-color-adjust: auto; border: 1px solid ButtonText; } .done .foot, .chip { border: 1px solid CanvasText; } }
+
+/* the chooser (chats.js): one list area with a fixed height, a row per chat, the name on one line, cut visibly.
+   Names are other people's text: a row's parts are text in their own boxes, never a button's look. */
+.chooser .head .ch-title { margin: 0; flex: 1; min-width: 0; font: 650 15px/20px var(--font); color: var(--text); outline: none; }
+.ch-face { display: grid; gap: 10px; min-width: 0; }
+.ch-lbl { margin: 0; font: 600 13px/18px var(--font); color: var(--text-2); }
+.ch-q { width: 100%; min-height: var(--control); padding: 8px 14px; font: 15px/22px var(--font); color: var(--text); background: var(--card);
+  border: 1px solid var(--edge); border-radius: var(--r-box); }
+.ch-q:focus-visible, .ch-row input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ch-sugg { margin: -4px 0 0; font: 13px/18px var(--font); color: var(--text-2); }
+.ch-list, .ch-chosen { height: 264px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 4px; list-style: none; display: grid; align-content: start; gap: 2px;
+  border: 1px solid var(--line); border-radius: var(--r-box); background: var(--card); }
+.ch-chosen { height: auto; max-height: 264px; }
+.ch-row { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 10px; align-items: start; padding: 8px 10px; border-radius: 10px; cursor: pointer;
+  transition: background-color var(--quick); }
+.ch-row:hover { background: var(--hover); }
+.ch-chosen .ch-row { grid-template-columns: minmax(0, 1fr); cursor: default; }
+.ch-chosen .ch-row:hover, .ch-row.is-readable:hover, .ch-row.is-window:hover { background: transparent; }
+.ch-row.is-readable, .ch-row.is-window { cursor: default; }
+.ch-row input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
+.ch-text { display: grid; min-width: 0; }
+.ch-text .cl, .ch-text .cs, .ch-text .csub { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ch-text .cl { font: 600 15px/22px var(--font); color: var(--text); }
+.ch-text .cs, .ch-text .csub { font: 13px/18px var(--font); color: var(--text-2); }
+.ch-text .cn { unicode-bidi: isolate; }
+.ch-tag { justify-self: start; margin-block-start: 4px; padding: 1px 8px; border-radius: 999px; font: 500 12px/16px var(--font); background: var(--ok-soft); color: var(--ok); }
+.is-window .ch-tag { background: var(--sunk); color: var(--text-2); }
+.ch-empty { margin: 8px 10px; font: 14px/20px var(--font); color: var(--text-2); }
+.ch-note, .ch-count { margin: 0; font: 13px/19px var(--font); color: var(--text-2); }
+.ch-count:empty { display: none; }
+.ch-effect { margin: 0; font: 14px/20px var(--font); color: var(--text); }
+.ch-conf { margin: 0; outline: none; font: 600 15px/22px var(--font); color: var(--text); }
+.chooser .row { justify-content: flex-end; }
+.chooser .cc { font: 11px/16px var(--mono); color: var(--signal); border: 1px solid var(--signal); border-radius: 4px; padding: 0 3px; margin: 0 1px; direction: ltr;
+  unicode-bidi: isolate; white-space: nowrap; }
+@media (forced-colors: active) { .ch-row input { forced-color-adjust: auto; } .ch-tag { border: 1px solid CanvasText; } }

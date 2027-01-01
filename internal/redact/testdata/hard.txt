@@ -1,0 +1,60 @@
+# Harder made-up messages for internal/redact, written after the rules and NOT used to tune
+# them (redact_test.go, TestHardSet). Same format as messages.txt. The test prints what is
+# missed and what is hidden by mistake; it fails only when that gets worse than recorded.
+
+en	Your code\n\n{{482193}}
+en	{{4821}} - use this to log in. Expires soon.
+en	Login attempt. If this was you, enter {{903 118}} in the app.
+en	Your Example verification number: {{55120}}
+en	Reset code for your account: {{AB12CD}}
+en	Code: {{4 8 2 1 9 3}}
+en	Your code is {{482193}}. Your order 7781 will arrive on 28.12.
+en	The code to the gate is {{1987}}
+en	card ending 4242, expires 11/27
+en	charge it to [[4000 0566 5566 5556]] thanks
+en	Visa [[4111.1111.1111.1111]]
+en	We meet at 18:00, code word is pineapple.
+en	Account 12345678, sort code 12-34-56.
+en	Room 1204, the PIN pad is next to the door.
+en	ORDER CODE: 558812 (keep this for returns)
+en	The parcel locker code is {{559921}} and the locker number 14.
+tr	Kodunuz:\n{{482193}}
+tr	Şifreni kimseyle paylaşma: {{9031}}
+tr	Hesabınıza giriş için tek kullanımlık doğrulama numarası {{55120}}
+tr	Bu ay 4821 TL'lik alışveriş yaptın, kod gerekmez.
+tr	Kartım [[4111 1111 1111 1111]] ama limit doldu.
+tr	Kart son 4 hane 4242.
+tr	Kapı şifresi {{1987}}, unutma.
+tr	Wi-Fi şifresi Ornek2024 büyük harfle.
+tr	Doğrulama kodunuz {{48 21 93}}
+tr	Siparişinizi onaylamak için {{7712}} kodunu girin, sipariş no 558812.
+es	Tu código:\n{{482193}}
+es	{{4821}} - úsalo para entrar.
+es	Código {{AB12CD}} para restablecer.
+es	La tarjeta acaba en 4242.
+es	Cárgalo a [[4000 0566 5566 5556]]
+es	El código de la puerta es {{1987}}
+es	Tu pedido 7781 llega el 28/12, código de entrega {{559921}}
+es	Clave wifi: Ejemplo2024
+de	Dein Code:\n{{482193}}
+de	{{4821}} – damit meldest du dich an.
+de	Karte endet auf 4242.
+de	Bitte über [[4000-0566-5566-5556]] abrechnen
+de	Der Türcode ist {{1987}}
+de	Bestellnummer 7781, Abholcode {{559921}}
+de	Paketcode {{55 81 20}} am Automaten eingeben.
+pt	Seu código:\n{{482193}}
+pt	{{4821}} - use para entrar.
+pt	Cartão final 4242.
+pt	Cobra no [[4000 0566 5566 5556]]
+pt	A senha do portão é {{1987}}
+pt	Pedido 7781 chega dia 28/12, código de retirada {{559921}}
+pt	Senha do wifi: Exemplo2024
+ar	رمزك:\n{{482193}}
+ar	{{4821}} استخدمه لتسجيل الدخول.
+ar	البطاقة تنتهي بـ 4242.
+ar	ادفع من [[4000 0566 5566 5556]]
+ar	رمز الباب {{1987}}
+ar	طلبك 7781 يصل يوم 28/12، رمز الاستلام {{559921}}
+ar	كلمة سر الواي فاي Example2024
+ar	رمز التحقق {{٤٨ ٢١ ٩٣}}

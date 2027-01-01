@@ -1,0 +1,10 @@
+/data/
+/bin/
+/dist/
+*.db
+*.db-*
+*.exe
+config.json
+.env
+scratch/
+*.syso

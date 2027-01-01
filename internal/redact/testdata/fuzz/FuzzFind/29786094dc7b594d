@@ -1,0 +1,2 @@
+go test fuzz v1
+string("رمز \xd9  \xff\xff0١٩00")

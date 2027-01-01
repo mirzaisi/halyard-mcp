@@ -1,0 +1,9 @@
+package evil
+
+import "go.mau.fi/whatsmeow"
+
+// a method value taken from a client and called later
+func f(cli *whatsmeow.Client) any {
+	send := cli.SendMessage
+	return send
+}

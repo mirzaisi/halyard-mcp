@@ -1,0 +1,22 @@
+# DRAFT winget installer manifest for the per-user setup, Halyard-Setup-<version>.exe, built from
+# packaging/windows/halyard.iss (Inno Setup) by packaging/release. Not submitted anywhere.
+# InstallerSha256 is a placeholder, filled in from SHA256SUMS.txt at release.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+PackageIdentifier: Halyard.Halyard
+PackageVersion: 0.1.0
+MinimumOSVersion: 10.0.17763.0
+InstallerType: inno
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+UpgradeBehavior: install
+ElevationRequirement: elevationProhibited
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/mirzaisi/halyard-mcp/releases/download/v0.1.0/Halyard-Setup-0.1.0.exe
+    InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
+    ProductCode: Halyard_is1
+ManifestType: installer
+ManifestVersion: 1.10.0

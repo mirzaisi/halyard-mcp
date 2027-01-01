@@ -1,0 +1,16 @@
+//go:build production
+
+// A file only a release tag compiles.
+package waclient
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/proto/waE2E"
+	"go.mau.fi/whatsmeow/types"
+)
+
+func zzR4Tagged(ctx context.Context, cli *whatsmeow.Client, to types.JID, m *waE2E.Message) {
+	_, _ = cli.SendMessage(ctx, to, m)
+}

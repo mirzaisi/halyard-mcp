@@ -1,0 +1,2 @@
+# Fuzz corpus files must keep LF line ends; go test reads them byte for byte.
+* -text

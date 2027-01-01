@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Halyard
+GenericName=WhatsApp archive for AI apps
+Comment=MCP server for WhatsApp. Not affiliated with WhatsApp or Meta.
+Exec=halyard
+Icon=halyard
+Terminal=false
+Categories=Network;Utility;
+StartupNotify=true

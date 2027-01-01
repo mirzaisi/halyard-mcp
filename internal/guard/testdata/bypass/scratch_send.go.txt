@@ -1,0 +1,14 @@
+// A package under scratch/ (git-ignored) was skipped by the
+// guard; it no longer is.
+package zzsend
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types"
+)
+
+func f(ctx context.Context, cli *whatsmeow.Client, to types.JID) {
+	_, _ = (*whatsmeow.Client).SendMessage(cli, ctx, to, nil)
+}

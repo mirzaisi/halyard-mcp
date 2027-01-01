@@ -1,0 +1,8 @@
+package evil
+
+import "go.mau.fi/whatsmeow"
+
+// holding the client type at all outside the client package is refused
+var c *whatsmeow.Client
+
+func f() any { return c }

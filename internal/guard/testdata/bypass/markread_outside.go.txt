@@ -1,0 +1,16 @@
+package evil
+
+import (
+	"context"
+	"time"
+
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types"
+
+	"halyard/internal/approval"
+)
+
+// outside the client package, even with a grant
+func f(ctx context.Context, cli *whatsmeow.Client, chat types.JID, g *approval.ReadGrant) {
+	_ = cli.MarkRead(ctx, []types.MessageID{"x"}, time.Now(), chat, types.EmptyJID)
+}

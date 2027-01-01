@@ -1,0 +1,22 @@
+# DRAFT winget default locale manifest.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: Halyard.Halyard
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: Halyard contributors
+PackageName: Halyard
+PackageUrl: https://github.com/mirzaisi/halyard-mcp
+License: GPL-3.0-only
+ShortDescription: MCP server for WhatsApp. Not affiliated with WhatsApp or Meta.
+Description: |-
+  Halyard links to WhatsApp as its own device, keeps its own encrypted
+  archive and lets your AI app (an MCP client) read only the chats you
+  choose. Installs for the current user without administrator rights.
+  Uninstalling keeps the saved chats unless the person ticks "Also delete
+  my saved chats" and answers Yes when asked once more.
+Tags:
+  - mcp
+  - whatsapp
+  - ai
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

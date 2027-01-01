@@ -1,0 +1,9 @@
+package waclient
+
+import "go.mau.fi/whatsmeow"
+
+// handing the raw client out of the client package would let any package
+// call it through an interface of its own
+type holder struct{ cli *whatsmeow.Client }
+
+func (h *holder) Raw() *whatsmeow.Client { return h.cli }

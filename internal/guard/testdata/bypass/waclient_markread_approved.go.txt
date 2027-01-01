@@ -1,0 +1,16 @@
+package waclient
+
+import (
+	"context"
+	"time"
+
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types"
+
+	"halyard/internal/approval"
+)
+
+// a send approval is not a read grant
+func f(ctx context.Context, cli *whatsmeow.Client, chat types.JID, p *approval.Approved) {
+	_ = cli.MarkRead(ctx, []types.MessageID{"x"}, time.Now(), chat, types.EmptyJID)
+}

@@ -1,0 +1,109 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+#
+# DRAFT for later releases on macOS and Linux. No CI runs this and nothing is
+# published from it. v0.1.0 is the Windows zip built by packaging/release.
+# See docs/PACKAGING.md.
+#
+# Local dry run once GoReleaser is installed:
+#   goreleaser check -f packaging/goreleaser.yaml
+#   goreleaser release -f packaging/goreleaser.yaml --snapshot --clean --skip=publish
+version: 2
+
+project_name: halyard
+
+before:
+  hooks:
+    - go test -p 2 ./...
+
+builds:
+  # Background program and MCP process: pure Go, one static binary each.
+  - id: halyard-daemon
+    main: ./cmd/halyard-daemon
+    binary: halyard-daemon
+    env: [CGO_ENABLED=0]
+    goos: [windows, darwin, linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }}"]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+  - id: halyard-mcp
+    main: ./cmd/halyard-mcp
+    binary: halyard-mcp
+    env: [CGO_ENABLED=0]
+    goos: [windows, darwin, linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }}"]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+  # Not built here yet: the app window (./app/window, -tags production on
+  # Windows, production,purego elsewhere; docs/APP_SHELL.md). Every archive
+  # and package below needs it, because the uninstall steps run
+  # `halyard uninstall`, which only the app provides.
+
+archives:
+  - id: halyard
+    ids: [halyard-daemon, halyard-mcp]
+    name_template: "halyard_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE
+      - README.md
+      - THIRD_PARTY_NOTICES.md
+      - src: packaging/uninstall/*
+        dst: uninstall
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+# Software bill of materials for every archive (needs syft on the build PC).
+sboms:
+  - artifacts: archive
+
+nfpms:
+  - id: halyard-linux
+    ids: [halyard-daemon, halyard-mcp]
+    package_name: halyard
+    file_name_template: "{{ .ConventionalFileName }}"
+    vendor: Halyard contributors
+    maintainer: Halyard contributors <noreply@example.invalid>
+    homepage: https://example.invalid/halyard
+    description: MCP server for WhatsApp. Not affiliated with WhatsApp or Meta.
+    license: GPL-3.0-only
+    formats: [deb, rpm]
+    bindir: /usr/bin
+    section: net
+    contents:
+      - src: packaging/linux/halyard.desktop
+        dst: /usr/share/applications/halyard.desktop
+      - src: packaging/uninstall/uninstall.sh
+        dst: /usr/share/halyard/uninstall.sh
+        file_info:
+          mode: 0755
+    # No install or removal scripts: autostart is per person (a systemd
+    # user unit the app writes when they turn it on), and the archive lives
+    # in each person's own data folder, which a package never touches.
+
+# Homebrew: a cask (GoReleaser's current Homebrew output) installs the
+# downloaded binaries with the quarantine flag, and Homebrew disables casks
+# that fail Gatekeeper. Until the macOS binaries are signed and notarized
+# the tap ships the source formula in packaging/homebrew/halyard.rb instead.
+homebrew_casks:
+  - name: halyard
+    ids: [halyard]
+    binaries: [halyard-daemon, halyard-mcp]
+    homepage: https://example.invalid/halyard
+    description: MCP server for WhatsApp
+    skip_upload: true
+    repository:
+      owner: example-owner
+      name: homebrew-halyard
+
+# winget points at the per-user MSI (packaging/windows/halyard.wxs), which
+# GoReleaser does not build; the manifests are in packaging/winget/.
+
+release:
+  disable: true

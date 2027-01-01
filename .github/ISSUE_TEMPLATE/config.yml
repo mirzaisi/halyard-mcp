@@ -1,0 +1,4 @@
+# Every issue uses a form, so each one shows the warning against pasting
+# messages, numbers or logs. Security reports go to private reporting
+# (SECURITY.md), never to an issue.
+blank_issues_enabled: false

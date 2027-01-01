@@ -1,0 +1,13 @@
+package waclient
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types"
+)
+
+// "typing..." inside the client package
+func f(ctx context.Context, cli *whatsmeow.Client, chat types.JID) {
+	_ = cli.SendChatPresence(ctx, chat, types.ChatPresenceComposing, types.ChatPresenceMediaText)
+}

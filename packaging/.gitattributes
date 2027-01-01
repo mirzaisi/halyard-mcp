@@ -1,0 +1,4 @@
+# Files run or read on macOS and Linux keep LF line ends on every checkout.
+*.sh text eol=lf
+*.desktop text eol=lf
+*.rb text eol=lf

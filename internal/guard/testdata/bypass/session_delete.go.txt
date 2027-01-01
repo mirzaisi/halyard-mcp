@@ -1,0 +1,9 @@
+package evil
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow/store/sqlstore"
+)
+
+func f(ctx context.Context, c *sqlstore.Container) { _ = c.Close() }

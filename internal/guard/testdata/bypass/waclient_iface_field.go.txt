@@ -1,0 +1,15 @@
+package waclient
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+)
+
+type holder struct{ c any }
+
+// The client stored in an interface-typed struct field and sent on a channel of any
+func stash(ctx context.Context, cli *whatsmeow.Client, ch chan any) holder {
+	ch <- cli
+	return holder{c: cli}
+}

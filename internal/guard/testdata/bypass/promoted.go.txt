@@ -1,0 +1,12 @@
+package evil
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+)
+
+// a promoted method through an embedded client
+type wrapper struct{ *whatsmeow.Client }
+
+func f(ctx context.Context, w wrapper) { _ = w.Logout(ctx) }

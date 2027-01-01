@@ -1,0 +1,5 @@
+{
+  "Replace": {
+    "cmd/halyard-mcp/cardtest.go": "test/card/testdata/cardtest.go"
+  }
+}

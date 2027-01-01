@@ -1,0 +1,16 @@
+package waclient
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+)
+
+// The client handed out as any, asserted to an inline interface
+func raw(cli *whatsmeow.Client) any { return cli }
+
+func logout(ctx context.Context, cli *whatsmeow.Client) {
+	if l, ok := raw(cli).(interface{ Logout(context.Context) error }); ok {
+		_ = l.Logout(ctx)
+	}
+}

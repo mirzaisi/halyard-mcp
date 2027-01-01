@@ -1,0 +1,13 @@
+package waclient
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types"
+)
+
+// "online" inside the client package
+func f(ctx context.Context, cli *whatsmeow.Client) {
+	_ = cli.SendPresence(ctx, types.PresenceAvailable)
+}

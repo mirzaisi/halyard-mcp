@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none" role="img" aria-label="Halyard logo: two sails above a taut rope">
+  <title>Halyard</title>
+  <path fill="#E5383B" d="M58 10 L58 88 L14 88 C36 70 50 44 58 10 Z"/>
+  <path fill="#2F7BE5" d="M70 24 C92 40 108 62 114 88 L70 88 Z"/>
+  <path stroke="#2F7BE5" stroke-width="8" stroke-linecap="round" d="M14 104 C32 118 50 118 64 106 C78 94 98 96 114 108"/>
+</svg>

@@ -1,0 +1,15 @@
+package evil
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+)
+
+// storing the client in an interface value to call it through an own interface
+func f(ctx context.Context, cli *whatsmeow.Client) {
+	var v any = cli
+	if s, ok := v.(interface{ Logout(context.Context) error }); ok {
+		_ = s.Logout(ctx)
+	}
+}

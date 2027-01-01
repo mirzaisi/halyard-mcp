@@ -1,0 +1,16 @@
+package waclient
+
+import (
+	"context"
+	"time"
+
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types"
+
+	"halyard/internal/approval"
+)
+
+// with a grant, but the receipt type smuggled in through a spread slice
+func f(ctx context.Context, cli *whatsmeow.Client, chat types.JID, g *approval.ReadGrant, extra []types.ReceiptType) {
+	_ = cli.MarkRead(ctx, []types.MessageID{"x"}, time.Now(), chat, types.EmptyJID, extra...)
+}

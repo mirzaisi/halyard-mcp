@@ -1,0 +1,316 @@
+# Made-up messages for measuring internal/redact (redact_test.go, TestMeasuredSet).
+# One message per line: <language><TAB><text>. {{...}} must be hidden as a one-time
+# code, [[...]] as a card number; every other number must stay. Every service, person,
+# address and number here is invented; phone numbers are +1 555 01xx; card numbers are
+# published test numbers or made-up numbers with a valid check digit.
+# A line may hold \n for a line break inside the message.
+
+en	Your Example app verification code is {{482193}}. Do not share it with anyone.
+en	{{730416}} is your DemoMail login code.
+en	Use code {{5521}} to sign in to Sample Bank. It expires in 10 minutes.
+en	Your one-time password (OTP) is {{918273}}. Valid for 5 minutes.
+en	Example Shop: your security code is {{204-881}}.
+en	Your PIN: {{4471}}
+en	G-{{663905}} is your Example account verification code.
+en	Here is the code you asked for: {{38291045}}
+en	Enter {{117734}} to verify your phone number. Never share this code.
+en	Your 2FA code: {{555 019}}
+en	Passcode {{8812}} for the parcel locker at the station.
+en	hey can you read me the code from your phone? it says {{291004}} i think
+en	Your Demo Pay confirmation code is {{6672-9910}}
+en	Token: {{902114}}
+en	My card is [[4111 1111 1111 1111]], expiry 12/28, can you book the tickets?
+en	Card number [[5555-5555-5555-4444]] please charge the deposit
+en	use this one: [[378282246310005]]
+en	New card: [[6011 1111 1111 1117]] (the old one is blocked)
+en	Pay with [[3530111333300000]] if the other one fails
+en	Meet me at 14:30 at the cafe on 221 Example Street.
+en	The meeting moved to 2026-12-28, room 4012.
+en	It costs $1500, or 1499.99 with the discount.
+en	Call me on +1 555 0142 when you land.
+en	My number is +15550173, text me.
+en	Order #48213 shipped today, tracking number 1Z99X0012345.
+en	Use discount code 2025 for 20% off.
+en	The zip code is 90210 and the house number 12.
+en	Your order code 774512 is ready for pickup.
+en	Flight EX4821 leaves at 06:45 from gate 12.
+en	We sold 4821 tickets in 2024, up 12% from 2023.
+en	The invoice 2026-0042 is due on 15.01.2027.
+en	Error code 5003 again on the printer.
+en	The postal code for the office is 10115.
+en	He was born in 1987 and moved here in 2019.
+en	Bus 4821 is late again, take the 5521 instead.
+en	The bill was 4111 dollars in total.
+en	Account balance: 12,450.75 as of 25/12/2026.
+en	The password for the wifi is on the fridge.
+en	I scored 4821 points!
+en	The code review is at 3, bring 2 laptops.
+en	Version 1.27.5 is out, build 20261224.
+en	Reference number 4111111111111112 (that is not a card).
+en	The apartment is 4B, floor 12, door code is broken.
+en	Batch 9122202972997528 arrived at the warehouse.
+en	Population 4821000, area 1500 km2.
+en	Tracking code 1234 5678 9012 3456 for your parcel.
+en	The area code is 555, then 0100.
+en	see you at 7, the table is for 6 people
+en	We need 2500 kg of flour by Friday.
+en	I paid 4821 TL for the repair.
+en	Our gift code 7788 works until May.
+en	Phone: 1-555-0142, ask for the front desk.
+
+tr	Doğrulama kodunuz: {{482193}}. Bu kodu kimseyle paylaşmayın.
+tr	Örnek Banka tek kullanımlık şifreniz {{730416}}. Şifre 3 dakika geçerlidir.
+tr	{{5521}} kodunu kullanarak giriş yapabilirsiniz.
+tr	Onay kodu: {{918-273}}
+tr	Demo Kargo teslimat kodunuz {{204881}}
+tr	Abla telefonuna gelen kodu söyler misin? {{663905}} mi yazıyor?
+tr	Giriş için şifre: {{38291045}}
+tr	Güvenlik kodunuz {{117 734}} olarak belirlenmiştir.
+tr	Parolanız {{4471}}, lütfen değiştirin.
+tr	ÖRNEK UYGULAMA DOĞRULAMA KODU {{902114}}
+tr	Cep telefonunuza gönderilen doğrulama kodu {{6672}}.
+tr	Kart numaram [[4012 8888 8888 1881]], son kullanma 08/29.
+tr	Şu karttan çek: [[5105105105105100]]
+tr	Troy kartım [[9792 0000 0000 0003]] bunu kullan
+tr	Kartın numarası [[2223-0031-2200-3222]] değil mi?
+tr	Yeni kart [[4012000034567899]] geldi.
+tr	Toplantı 14:30'da, Örnek Caddesi No: 221 Kat 3.
+tr	Fatura tutarı 1.500,00 TL, son ödeme 15.01.2027.
+tr	Beni 1 555 0133 numarasından ara.
+tr	Numaram +1 555 0186, akşam ararım.
+tr	Sipariş numaranız 48213, kargo takip kodu 774512.
+tr	Posta kodu 34000, Örnek Mahallesi.
+tr	İndirim kodu 2025 ile %20 indirim!
+tr	Uçuş saati 06:45, kapı 12, koltuk 14C.
+tr	2024 yılında 4821 bilet sattık.
+tr	Hata kodu 5003 çıkıyor yazıcıda.
+tr	Doğum tarihi 12.05.1987.
+tr	Otobüs 4821 yine gecikti.
+tr	Kira 18500 TL oldu bu ay.
+tr	Daire 12, kapı kodu çalışmıyor.
+tr	Hesap bakiyesi: 12.450,75 TL
+tr	Saat 7'de buluşalım, masa 6 kişilik.
+tr	4821 puan aldım!
+tr	Sürüm 1.27.5 çıktı.
+tr	Referans no 4111111111111112 kart değil.
+tr	Alan kodu 555, sonra 0100.
+tr	2500 kg un lazım cumaya kadar.
+tr	Kargo 3 gün içinde gelir, takip no 1234 5678 9012 3456.
+tr	Ürün kodu 7788 stokta yok.
+tr	Kampanya kodu 4433 sadece bugün geçerli.
+tr	Şifreyi buzdolabının üstüne yazdım.
+tr	Nüfus 4821000, yüzölçümü 1500 km2.
+tr	Kimlik doğrulama ekranında 3 kez yanlış girdim.
+tr	Ders 9:30'da başlıyor, sınıf 204.
+tr	Maaşlar 25'inde yatıyor, 2026 zammı %30.
+tr	Apartman 4B, 12. kat.
+tr	Fiyatı 4821 lira, pazarlık olur.
+tr	Lütfen 2026-12-28 tarihine kadar gönder.
+tr	Gönderi numarası 9122202972997528 depoya ulaştı.
+tr	Telefon: 1 555 01 42
+tr	Bugün 12 km koştum.
+tr	Okul numarası 1453, sınıfı 9-B.
+
+es	Tu código de verificación de Ejemplo es {{482193}}. No lo compartas.
+es	{{730416}} es tu código de acceso a DemoMail.
+es	Usa la clave {{5521}} para entrar en Banco Muestra.
+es	Tu contraseña de un solo uso es {{918273}}.
+es	Código de seguridad: {{204-881}}
+es	Tu PIN es {{4471}}
+es	Oye, ¿me dices el código que te llegó? Es {{663905}} creo
+es	Introduce {{117734}} para verificar tu número.
+es	Clave temporal {{38291045}} válida 10 minutos.
+es	TU CÓDIGO DE VERIFICACIÓN: {{902 114}}
+es	Mi tarjeta es [[4111 1111 1111 1111]], caduca 12/28.
+es	Paga con [[3714 496353 98431]] por favor.
+es	Número de tarjeta: [[6200000000000005]]
+es	Nueva tarjeta [[5100000000000008]]
+es	La reunión es a las 14:30 en la Calle Ejemplo 221.
+es	Cuesta 1.500 € o 1.499,99 con descuento.
+es	Llámame al +1 555 0142 cuando llegues.
+es	Pedido nº 48213, código de seguimiento 774512.
+es	El código postal es 28013.
+es	Usa el código de descuento 2025 para un 20% menos.
+es	El vuelo sale a las 06:45 por la puerta 12.
+es	Vendimos 4821 entradas en 2024.
+es	La factura 2026-0042 vence el 15/01/2027.
+es	Código de error 5003 otra vez en la impresora.
+es	Nació en 1987 y se mudó en 2019.
+es	El autobús 4821 llega tarde.
+es	El alquiler sube a 950 euros.
+es	Saldo: 12.450,75 a fecha 25/12/2026.
+es	La contraseña del wifi está en la nevera.
+es	Conseguí 4821 puntos.
+es	Versión 1.27.5 publicada.
+es	Referencia 4111111111111112, no es una tarjeta.
+es	Piso 4B, planta 12.
+es	Envío 9122202972997528 en el almacén.
+es	Necesitamos 2500 kg de harina.
+es	El código de producto 7788 no está disponible.
+es	Nos vemos a las 7, mesa para 6.
+es	Mi número es el +1 555 0101.
+es	Habitación 204, segundo piso.
+es	El código promocional 4433 vale hasta mayo.
+es	Población 4821000 habitantes.
+es	La entrega tarda 3 días, seguimiento 1234 5678 9012 3456.
+es	Tengo 12 años de experiencia.
+es	El examen es el 2026-12-28.
+es	Pagué 4821 pesos por la reparación.
+es	Código de barras 8410000004821.
+es	La cita es el día 12 a las 9:30.
+es	Somos 25 personas, 4 mesas.
+es	Teléfono 1-555-0142.
+es	Ganó por 4821 votos.
+
+de	Ihr Bestätigungscode lautet {{482193}}. Geben Sie ihn nicht weiter.
+de	{{730416}} ist dein DemoMail-Anmeldecode.
+de	Ihre mTAN: {{5521}}
+de	Einmalpasswort: {{918273}}, gültig für 5 Minuten.
+de	Sicherheitscode {{204 881}} für Beispiel Bank.
+de	Deine PIN lautet {{4471}}
+de	Kannst du mir den Code sagen? Da steht {{663905}} oder?
+de	Geben Sie {{117734}} ein, um Ihre Nummer zu bestätigen. Code nicht teilen.
+de	Verifizierungscode: {{38291045}}
+de	TAN {{902114}} für Ihre Überweisung.
+de	Meine Karte: [[4111-1111-1111-1111]], gültig bis 12/28.
+de	Bitte belaste [[5555555555554444]]
+de	Kreditkarte [[3056 9309 0259 04]] liegt vor.
+de	Neue Karte [[2720000000000005]] ist da.
+de	Treffen um 14:30 in der Beispielstraße 221.
+de	Es kostet 1.500 € oder 1.499,99 mit Rabatt.
+de	Ruf mich an unter +1 555 0142.
+de	Bestellung Nr. 48213, Sendungsnummer 774512.
+de	Die Postleitzahl ist 10115.
+de	Mit dem Rabattcode 2025 sparst du 20%.
+de	Flug geht um 06:45, Gate 12.
+de	Wir haben 4821 Karten verkauft, 2024 waren es weniger.
+de	Rechnung 2026-0042 fällig am 15.01.2027.
+de	Fehlercode 5003 am Drucker.
+de	Geboren 1987, umgezogen 2019.
+de	Bus 4821 ist wieder zu spät.
+de	Die Miete steigt auf 950 Euro.
+de	Kontostand: 12.450,75 am 25.12.2026.
+de	Das WLAN-Passwort hängt am Kühlschrank.
+de	Ich habe 4821 Punkte!
+de	Version 1.27.5 ist draußen.
+de	Referenz 4111111111111112 ist keine Karte.
+de	Wohnung 4B, 12. Stock.
+de	Sendung 9122202972997528 im Lager.
+de	Wir brauchen 2500 kg Mehl.
+de	Der Gutscheincode 7788 gilt bis Mai.
+de	Treffen um 7, Tisch für 6.
+de	Meine Nummer ist +1 555 0101.
+de	Zimmer 204, zweiter Stock.
+de	Die Vorwahl ist 030.
+de	Einwohner: 4821000.
+de	Lieferung in 3 Tagen, Sendungsnummer 1234 5678 9012 3456.
+de	Ich arbeite seit 12 Jahren hier.
+de	Prüfung am 2026-12-28.
+de	Ich habe 4821 Euro für die Reparatur bezahlt.
+de	Barcode 4000000000017 auf der Packung.
+de	Termin am 12. um 9:30.
+de	Wir sind 25 Leute.
+de	Telefon 1-555-0142.
+de	Hausnummer 4821, Hinterhaus.
+
+pt	Seu código de verificação do Exemplo é {{482193}}. Não compartilhe.
+pt	{{730416}} é o seu código de acesso ao DemoMail.
+pt	Use a senha {{5521}} para entrar no Banco Amostra.
+pt	Sua senha de uso único é {{918273}}.
+pt	Código de segurança: {{204-881}}
+pt	Seu PIN é {{4471}}
+pt	Me fala o código que chegou aí? Acho que é {{663905}}
+pt	Digite {{117734}} para verificar seu número.
+pt	Token {{38291045}} válido por 10 minutos.
+pt	SEU CÓDIGO: {{902 114}}
+pt	Meu cartão é [[4111 1111 1111 1111]], validade 12/28.
+pt	Pague com [[5555 0000 1234 5672]] por favor.
+pt	Número do cartão: [[3566002020360505]]
+pt	Cartão novo [[6500000000000002]]
+pt	A reunião é às 14:30 na Rua Exemplo, 221.
+pt	Custa R$ 1.500 ou 1.499,99 com desconto.
+pt	Me liga no +1 555 0142 quando chegar.
+pt	Pedido nº 48213, código de rastreio 774512.
+pt	O CEP é 01310-100.
+pt	Use o cupom 2025 para 20% de desconto.
+pt	O voo sai às 06:45, portão 12.
+pt	Vendemos 4821 ingressos em 2024.
+pt	A fatura 2026-0042 vence em 15/01/2027.
+pt	Código de erro 5003 de novo na impressora.
+pt	Nasceu em 1987 e mudou em 2019.
+pt	O ônibus 4821 atrasou.
+pt	O aluguel subiu para 950 reais.
+pt	Saldo: 12.450,75 em 25/12/2026.
+pt	A senha do wifi está na geladeira.
+pt	Fiz 4821 pontos!
+pt	Versão 1.27.5 lançada.
+pt	Referência 4111111111111112 não é cartão.
+pt	Apartamento 4B, andar 12.
+pt	Remessa 9122202972997528 no depósito.
+pt	Precisamos de 2500 kg de farinha.
+pt	O código do produto 7788 está esgotado.
+pt	Te vejo às 7, mesa para 6.
+pt	Meu número é +1 555 0101.
+pt	Quarto 204, segundo andar.
+pt	O código promocional 4433 vale até maio.
+pt	População de 4821000 pessoas.
+pt	Entrega em 3 dias, rastreamento 1234 5678 9012 3456.
+pt	Tenho 12 anos de experiência.
+pt	A prova é em 2026-12-28.
+pt	Paguei 4821 reais no conserto.
+pt	Código de barras 7890000004821.
+pt	Consulta dia 12 às 9:30.
+pt	Somos 25 pessoas.
+pt	Telefone 1-555-0142.
+pt	Ganhou por 4821 votos.
+
+ar	رمز التحقق الخاص بك هو {{482193}}. لا تشاركه مع أحد.
+ar	{{730416}} هو رمز الدخول إلى تطبيق المثال.
+ar	استخدم الرمز {{5521}} لتسجيل الدخول إلى بنك العينة.
+ar	كلمة المرور لمرة واحدة: {{918273}}
+ar	رمزك السري {{4471}}
+ar	ممكن تقول لي الكود اللي وصلك؟ أظنه {{663905}}
+ar	أدخل {{117734}} للتحقق من رقمك.
+ar	رمز الأمان: {{204-881}}
+ar	رمز التحقق: {{٤٨٢١٩٣}}
+ar	الكود {{902 114}} صالح لمدة 10 دقائق.
+ar	بطاقتي [[4111 1111 1111 1111]] تنتهي 12/28.
+ar	ادفع بالبطاقة [[5105-1051-0510-5100]] من فضلك.
+ar	رقم البطاقة: [[6011000990139424]]
+ar	البطاقة الجديدة [[2221000000000009]]
+ar	الاجتماع الساعة 14:30 في شارع المثال 221.
+ar	السعر 1500 ريال أو 1499 مع الخصم.
+ar	اتصل بي على +1 555 0142 عند الوصول.
+ar	رقم الطلب 48213 ورقم التتبع 774512.
+ar	الرمز البريدي 11564.
+ar	استخدم كود الخصم 2025 للحصول على 20%.
+ar	الرحلة تقلع الساعة 06:45 من البوابة 12.
+ar	بعنا 4821 تذكرة في 2024.
+ar	الفاتورة 2026-0042 تستحق في 15/01/2027.
+ar	رمز الخطأ 5003 مرة أخرى في الطابعة.
+ar	ولد في 1987 وانتقل في 2019.
+ar	الحافلة 4821 متأخرة.
+ar	الإيجار أصبح 950 دينار.
+ar	الرصيد: 12,450.75 بتاريخ 25/12/2026.
+ar	كلمة مرور الواي فاي على الثلاجة.
+ar	حصلت على 4821 نقطة!
+ar	الإصدار 1.27.5 متاح.
+ar	المرجع 4111111111111112 ليس بطاقة.
+ar	الشقة 4B الطابق 12.
+ar	الشحنة 9122202972997528 في المستودع.
+ar	نحتاج 2500 كغ من الطحين.
+ar	كود المنتج 7788 غير متوفر.
+ar	نلتقي الساعة 7، طاولة لـ 6.
+ar	رقمي +1 555 0101.
+ar	الغرفة 204 في الطابق الثاني.
+ar	عدد السكان ٤٨٢١٠٠٠ نسمة.
+ar	التوصيل خلال 3 أيام، رقم التتبع 1234 5678 9012 3456.
+ar	عندي 12 سنة خبرة.
+ar	الامتحان في 2026-12-28.
+ar	دفعت 4821 درهم للتصليح.
+ar	الباركود 6281000000000 على العلبة.
+ar	الموعد يوم 12 الساعة 9:30.
+ar	نحن 25 شخصا.
+ar	الهاتف 1-555-0142.
+ar	فاز بفارق 4821 صوتا.
+ar	المبلغ ٤٨٢١ ريال.

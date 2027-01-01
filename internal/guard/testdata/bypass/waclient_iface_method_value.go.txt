@@ -1,0 +1,16 @@
+package waclient
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+)
+
+type loggerOut interface{ Logout(context.Context) error }
+
+// A method value taken through an own interface, client passed as an argument
+func keep(l loggerOut) func(context.Context) error { return l.Logout }
+
+func use(ctx context.Context, cli *whatsmeow.Client) {
+	_ = keep(cli)(ctx)
+}

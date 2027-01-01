@@ -1,0 +1,12 @@
+package waclient
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+)
+
+// The client reached through a type parameter's constraint
+func out[T interface{ Logout(context.Context) error }](ctx context.Context, c T) { _ = c.Logout(ctx) }
+
+func use(ctx context.Context, cli *whatsmeow.Client) { out(ctx, cli) }

@@ -1,0 +1,10 @@
+package waclient
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+)
+
+// a method value of Logout taken outside an approved function
+var logout func(*whatsmeow.Client, context.Context) error = (*whatsmeow.Client).Logout

@@ -1,0 +1,6 @@
+package evil
+
+import "reflect"
+
+// reaching a method by name at run time
+func f(v any) { reflect.ValueOf(v).MethodByName("SendMessage").Call(nil) }

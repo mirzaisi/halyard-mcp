@@ -1,0 +1,32 @@
+{
+  "manifest_version": "0.3",
+  "name": "halyard",
+  "display_name": "Halyard",
+  "version": "0.1.0",
+  "description": "Read your own WhatsApp archive from Claude. Not affiliated with WhatsApp or Meta.",
+  "long_description": "This bundle holds only halyard-mcp, the small program an AI app starts. It talks to the Halyard background program, which must be installed and linked to your phone first (install Halyard, scan the code, choose chats). Without it the tools report that Halyard is not running.",
+  "author": {
+    "name": "Halyard contributors"
+  },
+  "license": "GPL-3.0-only",
+  "homepage": "https://example.invalid/halyard",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/halyard-mcp",
+    "mcp_config": {
+      "command": "${__dirname}/server/halyard-mcp",
+      "args": [],
+      "env": {},
+      "platform_overrides": {
+        "win32": {
+          "command": "${__dirname}/server/halyard-mcp.exe"
+        }
+      }
+    }
+  },
+  "tools_generated": true,
+  "keywords": ["whatsapp", "messages", "archive"],
+  "compatibility": {
+    "platforms": ["win32", "darwin", "linux"]
+  }
+}

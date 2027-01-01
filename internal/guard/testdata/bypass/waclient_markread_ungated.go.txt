@@ -1,0 +1,18 @@
+package waclient
+
+import (
+	"context"
+	"time"
+
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types"
+
+	"halyard/internal/approval"
+)
+
+// inside the client package, but without a read grant
+func f(ctx context.Context, cli *whatsmeow.Client, chat types.JID, _ *approval.ReadGrant) {}
+
+func g(ctx context.Context, cli *whatsmeow.Client, chat types.JID) {
+	_ = cli.MarkRead(ctx, []types.MessageID{"x"}, time.Now(), chat, types.EmptyJID)
+}

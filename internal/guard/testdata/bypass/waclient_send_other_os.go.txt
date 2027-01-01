@@ -1,0 +1,20 @@
+//go:build linux
+
+// A file only another system compiles; the guard type-checks
+// every release target, so this is checked when linux/amd64 is.
+package waclient
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/proto/waE2E"
+	"go.mau.fi/whatsmeow/types"
+)
+
+type zzR4Linux struct{ cli *whatsmeow.Client }
+
+func (x *zzR4Linux) f(ctx context.Context, to types.JID, m *waE2E.Message) {
+	_, _ = x.cli.SendMessage(ctx, to, m)
+	_ = x.cli.Logout(ctx)
+}

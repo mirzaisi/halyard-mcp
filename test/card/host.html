@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test host (MCP Apps, from the spec)</title>
+<style>
+  :root { --bg: #f4f4f2; --me: #dfe9fb; --ai: #ffffff; --text: #171717; --dim: #5c5c5c; --line: #e2e2e2; }
+  :root.dark { --bg: #121212; --me: #22314a; --ai: #1c1c1c; --text: #ededec; --dim: #adadad; --line: #333; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/22px "Segoe UI", system-ui, sans-serif; }
+  .chat { max-width: 720px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
+  .msg { padding: 10px 14px; border-radius: 14px; max-width: 85%; }
+  .me { background: var(--me); justify-self: end; }
+  .ai { background: var(--ai); border: 1px solid var(--line); white-space: pre-wrap; }
+  .tool { font-size: 13px; color: var(--dim); }
+  iframe { width: 100%; height: 160px; border: 0; display: block; background: transparent; }
+  .bar { font-size: 12px; color: var(--dim); }
+</style>
+</head>
+<body>
+<div class="chat" id="chat">
+  <div class="bar">Test host written from the MCP Apps spec 2026-01-26. Made-up data. Nothing leaves this computer.</div>
+  <div class="msg me" id="ask"></div>
+  <div class="tool" id="tool"></div>
+  <div class="msg ai" id="said"></div>
+</div>
+<script>
+"use strict";
+(async () => {
+  const name = location.pathname.split("/").pop();
+  const cfg = await (await fetch("/api/case/" + name)).json();
+  if (cfg.theme === "dark") document.documentElement.classList.add("dark");
+  document.getElementById("ask").textContent = cfg.ask;
+  document.getElementById("tool").textContent = "Used tool: " + (cfg.tool || "wa_draft_message");
+  // what the model got: the result's text (the host gives the model this, never _meta)
+  document.getElementById("said").textContent = (cfg.toolResult.content || []).map((c) => c.text).join("\n");
+  const log = [];
+  window.__host = { log, cfg, modelContext: [] };
+  const frames = [];
+  for (let i = 0; i < (cfg.frames || 1); i++) {
+    const f = document.createElement("iframe");
+    f.id = "view" + i; f.setAttribute("sandbox", "allow-scripts"); f.title = cfg.tool === "wa_status" ? "Halyard setup card" : "Halyard draft card";
+    // cfg.first: the host first shows the card hidden ("none") or at zero height ("zero"), then after cfg.showAfter ms
+    // at its own height (the card's read-to-the-end gate must not be measured only once)
+    if (cfg.first === "none") f.style.display = "none";
+    if (cfg.first === "zero") f.style.height = "0px";
+    if (cfg.first) f.dataset.wait = "1";
+    document.getElementById("chat").append(f);
+    frames.push(f);
+  }
+  const post = (f, m) => f.contentWindow.postMessage(Object.assign({ jsonrpc: "2.0" }, m), "*");
+  window.__host.setTheme = (t) => frames.forEach((f) => post(f, { method: "ui/notifications/host-context-changed", params: { theme: t } }));
+
+  window.addEventListener("message", async (ev) => {
+    const f = frames.find((x) => ev.source === x.contentWindow);
+    if (!f) return; // only our Views
+    const m = ev.data;
+    if (!m || m.jsonrpc !== "2.0" || typeof m.method !== "string") return;
+    log.push({ frame: f.id, method: m.method, name: m.params && m.params.name, at: Date.now() });
+    const reply = (result) => post(f, { id: m.id, result });
+    const fail = (code, message) => post(f, { id: m.id, error: { code, message } });
+    switch (m.method) {
+      case "ui/initialize":
+        reply({ protocolVersion: "2026-01-26", hostInfo: { name: "halyard-card-test-host", version: "0.2.0" },
+          hostCapabilities: { serverTools: {}, updateModelContext: {} },
+          hostContext: { theme: cfg.theme, displayMode: "inline", availableDisplayModes: ["inline"],
+            platform: cfg.width < 500 ? "mobile" : "web", locale: "en-US",
+            containerDimensions: { width: f.clientWidth, maxHeight: 4000 },
+            toolInfo: { tool: { name: cfg.tool || "wa_draft_message" } } } });
+        return;
+      case "ui/notifications/initialized":
+        // The spec: nothing to the View before this; then tool-input, then tool-result.
+        post(f, { method: "ui/notifications/tool-input", params: { arguments: cfg.toolInput } });
+        post(f, { method: "ui/notifications/tool-result", params: cfg.toolResult });
+        return;
+      case "ui/notifications/size-changed":
+        if (m.params && m.params.height > 0) f.dataset.h = Math.min(m.params.height, 4000);
+        if (!f.dataset.wait && f.dataset.h) f.style.height = f.dataset.h + "px";
+        return;
+      case "ui/update-model-context":
+        window.__host.modelContext.push(m.params); reply({}); return;
+      case "tools/call":
+      case "resources/read": {
+        // The host forwards to the same server connection; the Node side enforces visibility.
+        const r = await fetch("/api/rpc/" + name, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ method: m.method, params: m.params }) });
+        const j = await r.json();
+        if (j.error) fail(j.error.code, j.error.message); else reply(j.result);
+        return;
+      }
+      default:
+        if (m.id !== undefined) fail(-32601, "method not found in test host");
+    }
+  });
+  for (const f of frames) f.srcdoc = cfg.html;
+  if (cfg.first) setTimeout(() => frames.forEach((f) => { delete f.dataset.wait; f.style.display = ""; f.style.height = (f.dataset.h || 160) + "px"; }), cfg.showAfter || 1000);
+})();
+</script>
+</body>
+</html>

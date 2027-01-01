@@ -1,0 +1,13 @@
+package waclient
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types"
+)
+
+// changing the account's own read receipts setting
+func f(ctx context.Context, cli *whatsmeow.Client) {
+	_, _ = cli.SetPrivacySetting(ctx, types.PrivacySettingTypeReadReceipts, types.PrivacySettingAll)
+}

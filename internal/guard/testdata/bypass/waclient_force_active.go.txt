@@ -1,0 +1,8 @@
+package waclient
+
+import "go.mau.fi/whatsmeow"
+
+// grey ticks: makes delivery receipts visible to senders
+func f(cli *whatsmeow.Client) {
+	cli.SetForceActiveDeliveryReceipts(true)
+}

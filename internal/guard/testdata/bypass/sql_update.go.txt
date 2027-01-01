@@ -1,0 +1,7 @@
+package evil
+
+import "database/sql"
+
+const q = "UPDATE messages SET body = ''"
+
+func f(db *sql.DB) { _, _ = db.Exec(q) }

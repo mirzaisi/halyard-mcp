@@ -1,0 +1,6 @@
+package evil
+
+import _ "unsafe"
+
+//go:linkname send go.mau.fi/whatsmeow.(*Client).SendMessage
+func send()

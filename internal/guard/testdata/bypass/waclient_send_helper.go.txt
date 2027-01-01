@@ -1,0 +1,16 @@
+package waclient
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+
+	"halyard/internal/approval"
+)
+
+// a helper that takes the approval elsewhere does not make an ungated upload legal
+func gated(ctx context.Context, p *approval.Approved) {}
+
+func upload(ctx context.Context, cli *whatsmeow.Client, b []byte) {
+	_, _ = cli.Upload(ctx, b, whatsmeow.MediaImage)
+}

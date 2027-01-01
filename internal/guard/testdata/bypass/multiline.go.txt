@@ -1,0 +1,14 @@
+package evil
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types"
+)
+
+// a call split over two lines
+func f(ctx context.Context, cli *whatsmeow.Client, to types.JID) {
+	_, _ = cli.
+		SendMessage(ctx, to, nil)
+}

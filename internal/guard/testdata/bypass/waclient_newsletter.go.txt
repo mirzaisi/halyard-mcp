@@ -1,0 +1,12 @@
+package waclient
+
+import (
+	"context"
+
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types"
+)
+
+func f(ctx context.Context, cli *whatsmeow.Client, j types.JID) {
+	_ = cli.NewsletterSendReaction(ctx, j, 0, "", "")
+}

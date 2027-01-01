@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- No network: nothing may be fetched, framed or submitted. The host's own CSP comes on top. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Halyard setup</title>
+<style>/*@card.css*/</style>
+<style>
+/* The setup card's own parts; card.css holds what every Halyard card shares. It shows where setup stands in three
+   steps and one button that opens Halyard's window at the page for the next step; at step 3 it also offers the
+   chooser (chats.js), its second face, which wa_choose_chats shows on its own. The steps never show a code to scan, a
+   chat, a name or a number; only the chooser shows chats, from Halyard's app-only tools. */
+.head .t { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.head .t b { font: 650 15px/20px var(--font); color: var(--text); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 12px; align-items: start; padding: 8px 10px; border-radius: var(--r-box);
+  transition: background-color var(--move) var(--ease); }
+.steps .dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 12px/1 var(--font); border: 1.5px solid var(--edge); color: var(--text-2); }
+.steps .dot svg { display: none; width: 24px; height: 24px; }
+.steps .sl { font: 15px/24px var(--font); color: var(--text-2); overflow-wrap: anywhere; }
+.steps .why { grid-column: 2; margin: 2px 0 0; font: 14px/20px var(--font); color: var(--text); overflow-wrap: anywhere; }
+/* done: a check mark, the words in the text colour */
+.steps li.done .dot { border: 0; color: var(--ok); }
+.steps li.done .dot svg { display: block; }
+.steps li.done .dot span { display: none; }
+.steps li.done .sl { color: var(--text); }
+/* the next step: highlighted, with one sentence */
+.steps li.next { background: var(--sunk); }
+.steps li.next .dot { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.steps li.next .sl { font-weight: 650; color: var(--text); }
+.steps li.next.in { animation: rise var(--move) var(--ease) both; }
+.steps li:not(.next) .why { display: none; }
+.row { justify-content: flex-end; }
+.foot:not(.has) { display: none; } /* nothing to say: no empty line under the button */
+/* ready: one compact line, no button */
+.ready-line { display: none; align-items: center; gap: 8px; min-width: 0; font: 14px/20px var(--font); color: var(--text); }
+.ready-line svg { width: 20px; height: 20px; color: var(--ok); }
+.card.ready { padding: 10px 14px; gap: 0; }
+.card.ready .head .t { align-items: center; }
+.card.ready #title, .card.ready .chip, .card.ready .steps, .card.ready .row, .card.ready .foot { display: none; }
+.card.ready .ready-line { display: inline-flex; }
+.card.ready .ready-line.in svg { animation: pop var(--move) var(--ease) both; }
+@media (max-width: 380px) { .row .btn { flex: 1 1 auto; } .steps li { padding-inline: 6px; } }
+@media (forced-colors: active) { .steps li.next { border: 1px solid CanvasText; } .steps .dot { forced-color-adjust: auto; } }
+</style>
+</head>
+<body>
+<main class="card" id="card" aria-labelledby="name">
+  <div class="head">
+    <svg class="sail" viewBox="0 0 128 128" aria-hidden="true"><path fill="#E5383B" d="M58 10 L58 88 L14 88 C36 70 50 44 58 10 Z"/><path fill="#2F7BE5" d="M70 24 C92 40 108 62 114 88 L70 88 Z"/><path stroke="#2F7BE5" stroke-width="8" stroke-linecap="round" fill="none" d="M14 104 C32 118 50 118 64 106 C78 94 98 96 114 108"/></svg>
+    <div class="t"><b id="name">Halyard</b><span id="title"></span><span class="ready-line" id="readyline" role="status"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0"/><path d="M8 12l2.5 2.5L16 9"/></svg><span id="readytxt"></span></span></div>
+    <div class="chip" id="progress" hidden></div>
+  </div>
+  <ol class="steps" id="steps" hidden>
+    <li id="s1"><span class="dot" aria-hidden="true"><span>1</span><svg class="ic" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0"/><path d="M8 12l2.5 2.5L16 9"/></svg></span><div><span class="sr" id="m1"></span><span class="sl" id="l1"></span><p class="why" id="w1"></p></div></li>
+    <li id="s2"><span class="dot" aria-hidden="true"><span>2</span><svg class="ic" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0"/><path d="M8 12l2.5 2.5L16 9"/></svg></span><div><span class="sr" id="m2"></span><span class="sl" id="l2"></span><p class="why" id="w2"></p></div></li>
+    <li id="s3"><span class="dot" aria-hidden="true"><span>3</span><svg class="ic" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0"/><path d="M8 12l2.5 2.5L16 9"/></svg></span><div><span class="sr" id="m3"></span><span class="sl" id="l3"></span><p class="why" id="w3"></p></div></li>
+  </ol>
+  <div class="row" id="row" hidden><button type="button" class="btn quiet" id="open2" hidden></button><button type="button" class="btn main" id="choose" hidden></button><button type="button" class="btn main" id="open"></button></div>
+  <div class="foot" id="foot">
+    <span class="mark" aria-hidden="true"><svg class="ic m-ok" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0"/><path class="tick" d="M8 12l2.5 2.5L16 9"/></svg><svg class="ic m-hot" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M12 8v4M12 16h.01"/></svg></span>
+    <div class="otext"><div class="status" id="status" role="status" aria-live="polite"></div></div>
+  </div>
+</main>
+<script>/*@card.js*/</script>
+<script>
+"use strict";
+(() => {
+  const { request, fill } = HyCard; // card.js
+  const $ = (id) => document.getElementById(id);
+  /*@hidden.js*/
+  /*@chats.js*/
+  // English texts until wa_status's result brings Halyard's own (its language, from locales/go "setupcard.*").
+  let T = {
+    title: "Setup", progress: "Step {n} of 3", step1: "Start Halyard", step2: "Link your phone", step3: "Choose chats for your AI",
+    done_sr: "Done:", next_sr: "Next step:", later_sr: "Later:",
+    open: "Open Halyard", opening: "Opening Halyard…", opened: "Halyard's window is open. This card moves on by itself.",
+    open_failed: "Halyard's window could not be opened. Open Halyard from your apps.",
+    card_off: "Halyard's card is switched off in Halyard's settings.",
+    ready: "Ready. Ask: What did I miss?",
+    stopped: "This card stopped following. Ask your AI again to see where setup stands.",
+    no_state: "This chat did not give the card Halyard's state. Open Halyard to see it.",
+    not_started: "This chat did not start the card. Open Halyard to see where setup stands.",
+    "model.ready": "Halyard setup card: Halyard is ready now. The person can ask what they missed.",
+    "why.not_running": "Halyard is not running. Open it, and it starts by itself.",
+    "why.daemon_starting": "Halyard is starting: it is opening your saved chats. On a busy computer this can take a while.",
+    "why.not_answering": "Halyard is running but does not answer. Open it and press Restart Halyard.",
+    "why.starting": "Halyard is starting. This takes a moment.",
+    "why.not_linked": "Open Halyard and scan the code there with WhatsApp on your phone.",
+    "why.logged_out": "Your phone unlinked Halyard. Open Halyard and scan the code again.",
+    "why.blocked": "WhatsApp has blocked this account. Open Halyard to see what you can do.",
+    "why.problem": "Halyard needs your attention. Open it to see why.",
+    "why.no_chats": "Choose which chats your AI may read. Until then it reads none.",
+    "why.paused": "Reading is paused. Switch it back on in Halyard's settings.",
+    "why.list_broken": "Halyard cannot read its list of chosen chats. Choose them again in Halyard.",
+    "why.config_broken": "Halyard's settings file has a mistake, so your AI cannot read. Open Halyard to see where.",
+    lang: "en", dir: "ltr",
+  };
+  let CT = {}; // the chooser's texts (chatscard.*), with the result
+  function texts(t) {
+    if (t && typeof t === "object") for (const [k, v] of Object.entries(t)) if (typeof v === "string" && v) T[k] = v;
+    document.documentElement.lang = T.lang || "en";
+    document.documentElement.dir = T.dir === "rtl" ? "rtl" : "ltr";
+    $("title").textContent = T.title; $("open").textContent = T.open; $("readytxt").textContent = T.ready;
+    $("l1").textContent = T.step1; $("l2").textContent = T.step2; $("l3").textContent = T.step3;
+    $("open2").textContent = T.open; $("choose").textContent = CT.choose || "Choose chats";
+  }
+  texts(null);
+
+  const WHY = ["not_running", "daemon_starting", "not_answering", "starting", "not_linked", "logged_out", "blocked", "problem", "no_chats", "paused", "list_broken", "config_broken"];
+  // state: wait (no state yet), follow (shown, asking now and then), ready (final), stopped (15 minutes passed), stale
+  let state = "wait", shown = null, pollTimer = 0, visible = true, started = 0, asking = false, opening = false;
+  const POLL_MS = 3000, FOLLOW_MS = 15 * 60 * 1000;
+  window.__card = { get state() { return state; }, get step() { return shown && shown.step; }, get why() { return shown && shown.why; },
+    get choose() { return !$("choose").hidden; },
+    get polling() { return !!pollTimer; } }; // read by the test host only
+
+  const foot = $("foot"), status = $("status");
+  function say(msg, kind) {
+    status.textContent = msg || ""; status.className = "status" + (kind ? " " + kind : "");
+    if (kind === "hot" && msg) foot.dataset.mark = "hot"; else delete foot.dataset.mark;
+    foot.classList.toggle("has", !!msg);
+  }
+  function busy(on) { $("open").classList.toggle("busy", on); $("open").disabled = on; $("card").classList.toggle("busy", on); }
+
+  // s: {ready, step: 1..3 (the next one; 0 when ready), why: a code from WHY}. Only codes: no chat, name or number.
+  function show(s, first) {
+    if (!s || typeof s !== "object") return false;
+    const step = Number(s.step), why = WHY.includes(s.why) ? s.why : "problem";
+    if (s.ready === true) { ready(); return true; }
+    if (!(step >= 1 && step <= 3)) return false;
+    const moved = !shown || shown.step !== step || shown.why !== why;
+    shown = { step, why };
+    for (let n = 1; n <= 3; n++) {
+      const li = $("s" + n), kind = n < step ? "done" : n === step ? "next" : "later";
+      li.className = kind;
+      if (kind === "next") li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+      $("m" + n).textContent = kind === "done" ? T.done_sr : kind === "next" ? T.next_sr : T.later_sr;
+      $("w" + n).textContent = kind === "next" ? T["why." + why] : "";
+    }
+    if (moved && !first) { const li = $("s" + step); li.classList.remove("in"); void li.offsetWidth; li.classList.add("in"); }
+    $("progress").textContent = fill(T.progress, { n: step });
+    $("progress").hidden = $("steps").hidden = $("row").hidden = false;
+    // "starting" needs no press: Halyard is on its way. No chat chosen yet: the chooser first, Open Halyard second.
+    const pick = why === "no_chats";
+    $("open").hidden = why === "starting" || pick;
+    $("choose").hidden = $("open2").hidden = !pick;
+    return true;
+  }
+  function ready() {
+    const was = state;
+    state = "ready"; stop(); busy(false);
+    $("card").classList.add("ready"); say("");
+    const line = $("readyline"); line.classList.remove("in"); void line.offsetWidth; line.classList.add("in");
+    // the card turned ready while on screen: tell the model (no state details). Hosts may ignore this.
+    if (was === "follow") request("ui/update-model-context", { content: [{ type: "text", text: T["model.ready"] }] }, 5000).catch(() => {});
+  }
+
+  // The card follows by itself while it is on screen and not ready: it asks Halyard every POLL_MS, and stops when
+  // ready, when it is off screen (it goes on when it comes back) and FOLLOW_MS after it was shown.
+  function stop() { clearTimeout(pollTimer); pollTimer = 0; }
+  function schedule(ms) {
+    stop();
+    if (state !== "follow" || !visible || document.visibilityState === "hidden") return;
+    if (Date.now() - started >= FOLLOW_MS) { state = "stopped"; $("open").disabled = false; say(T.stopped); return; }
+    pollTimer = setTimeout(ask, ms);
+  }
+  async function ask() {
+    pollTimer = 0;
+    if (state !== "follow" || asking || !visible || document.visibilityState === "hidden") return;
+    asking = true;
+    let r = null;
+    try { r = await request("tools/call", { name: "halyard_setup_state", arguments: {} }, 10000); } catch (e) { r = null; }
+    asking = false;
+    if (state !== "follow") return;
+    const sc = r && !r.isError && r.structuredContent;
+    if (sc && sc.off === true) { state = "stale"; $("open").disabled = true; say(T.card_off, "hot"); return; }
+    if (sc) show(sc);
+    schedule(POLL_MS);
+  }
+  // off screen: the next ask is cancelled; back on screen: it asks at once
+  new IntersectionObserver((es) => {
+    for (const e of es) visible = e.isIntersecting;
+    if (!visible) stop(); else if (!pollTimer && !asking) schedule(0);
+  }).observe($("card"));
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") stop(); else if (!pollTimer && !asking) schedule(0);
+  });
+
+  async function open() {
+    if (opening || state === "ready" || state === "stale") return;
+    opening = true; busy(true); say(T.opening);
+    let r = null;
+    try { r = await request("tools/call", { name: "halyard_setup_open", arguments: {} }, 15000); } catch (e) { r = null; }
+    opening = false; busy(false);
+    if (state === "ready") return;
+    const out = r && r.structuredContent && r.structuredContent.outcome;
+    if (out === "opened") say(T.opened);
+    else if (out === "card_off") { say(T.card_off, "hot"); $("open").disabled = true; state = "stale"; return; }
+    else say(T.open_failed, "hot");
+    if (state === "stopped") { state = "follow"; started = Date.now(); } // a press starts following again
+    schedule(1000);
+  }
+  $("open").addEventListener("click", open); $("open2").addEventListener("click", open);
+
+  // The chooser (chats.js): in place of the steps. The setup card stops following meanwhile; Open Halyard stays, at the
+  // Chats page of the window.
+  let chooser = null;
+  function choose(suggest) {
+    if (chooser) return;
+    state = "chooser"; stop();
+    chooser = hyChooser({ request, fill, texts: CT, suggest,
+      async onOpen(sayIt) {
+        let r = null;
+        try { r = await request("tools/call", { name: "halyard_setup_open", arguments: { chats: true } }, 15000); } catch (e) { r = null; }
+        const out = r && r.structuredContent && r.structuredContent.outcome;
+        sayIt(out === "opened" ? T.opened : out === "card_off" ? T.card_off : T.open_failed, out === "opened" ? "" : "hot");
+      } });
+    $("card").hidden = true;
+    chooser.start(document.body);
+  }
+  $("choose").addEventListener("click", () => choose(""));
+
+  HyCard.start("halyard-setup-card", {
+    result(r) {
+      const c = r._meta && r._meta["halyard/setup"];
+      if (c && typeof c === "object") { if (c.chats_texts && typeof c.chats_texts === "object") CT = c.chats_texts; texts(c.texts); }
+      if (c && c.off === true) { state = "stale"; say(T.card_off, "hot"); return; }
+      // wa_choose_chats: the chooser at once; the AI's name only fills the search box
+      if (c && c.face === "chats") { choose(typeof c.suggest === "string" ? c.suggest : ""); return; }
+      if (!c || !show(c, true)) { state = "stale"; say(T.no_state, "hot"); return; }
+      if (state === "ready") return;
+      state = "follow"; started = Date.now(); say("");
+      schedule(POLL_MS);
+    },
+    notStarted() { if (state === "wait") say(T.not_started, "hot"); },
+  });
+})();
+</script>
+</body>
+</html>

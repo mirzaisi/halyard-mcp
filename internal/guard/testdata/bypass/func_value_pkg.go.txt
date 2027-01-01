@@ -1,0 +1,6 @@
+package evil
+
+// a package-level library function used outside the client package
+import "go.mau.fi/whatsmeow"
+
+var mk = whatsmeow.NewClient

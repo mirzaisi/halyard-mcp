@@ -1,0 +1,5 @@
+package evil
+
+import "database/sql"
+
+func f(db *sql.DB) { _, _ = db.Exec("delete   from messages where 1") }
